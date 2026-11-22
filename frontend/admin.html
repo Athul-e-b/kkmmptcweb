@@ -81,12 +81,26 @@
                 <button type="button" class="cms-nav" data-section="admissions"><i class="fa-solid fa-file-lines"></i> Admissions</button>
             </nav>
             <p class="text-[10px] uppercase tracking-wider text-slate-500 px-3 mt-5 mb-2">Communication</p>
-            <button type="button" class="cms-nav" data-section="grievances"><i class="fa-solid fa-comments"></i> Grievances</button>
+                <button type="button" class="cms-nav" data-section="grievances"><i class="fa-solid fa-comments"></i> Grievances</button>
+                <button type="button" class="cms-nav" data-section="security"><i class="fa-solid fa-lock"></i> Account security</button>
         </aside>
         <div id="cmsBackdrop" class="hidden lg:hidden fixed inset-0 bg-black/40 z-20" onclick="toggleCmsSidebar()"></div>
 
         <main class="flex-1 p-4 sm:p-6 space-y-4 overflow-x-hidden min-w-0">
             <div id="cmsToast" class="hidden fixed top-20 right-4 z-50 text-xs font-semibold px-4 py-2 rounded-lg shadow"></div>
+
+            <section data-cms="security" class="cms-section hidden">
+                <h2 class="font-heading font-bold text-lg mb-4">Account security</h2>
+                <form id="adminSecurityForm" class="bg-white p-6 rounded-2xl border border-slate-200 max-w-md grid gap-3 text-xs">
+                    <p class="text-slate-500">Changing the password signs this browser out. The authenticator code is required.</p>
+                    <label>Current password<input name="current_password" type="password" autocomplete="current-password" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
+                    <label>New password<input name="new_password" type="password" autocomplete="new-password" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
+                    <label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
+                    <label>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
+                    <p id="adminSecurityMessage" class="text-secondary"></p>
+                    <button type="submit" class="bg-primary text-white font-bold py-2.5 rounded-lg">Change password</button>
+                </form>
+            </section>
 
             <section data-cms="dashboard" class="cms-section">
                 <h2 class="font-heading font-bold text-lg mb-4">Dashboard Overview</h2>

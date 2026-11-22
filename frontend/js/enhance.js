@@ -197,8 +197,10 @@
             const max = document.documentElement.scrollHeight - window.innerHeight;
             const progress = max > 0 ? Math.min(1, window.scrollY / max) : 0;
             document.documentElement.style.setProperty('--kkm-progress', progress.toFixed(4));
-            if (!reduceMotion && window.innerWidth >= 1024) {
+            if (document.documentElement.getAttribute('data-motion') !== 'reduce' && !reduceMotion && window.innerWidth >= 1024) {
                 document.body.style.setProperty('--kkm-shift', (window.scrollY * 0.05).toFixed(1) + 'px');
+            } else {
+                document.body.style.removeProperty('--kkm-shift');
             }
         }
         window.addEventListener('scroll', function () {

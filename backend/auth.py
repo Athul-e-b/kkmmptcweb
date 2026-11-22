@@ -7,6 +7,7 @@ Set JWT_SECRET in production. Registration OTP 1234 is development-only
 """
 import os
 import re
+import time
 from datetime import datetime, timedelta
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
@@ -15,7 +16,10 @@ import bcrypt
 
 SECRET_KEY = os.environ.get("JWT_SECRET", "dev-secret-change-me-in-production")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8  # 8 hours
+DEPARTMENT_TOKEN_EXPIRE_MINUTES = 60 * 8
+ADMIN_TOKEN_EXPIRE_MINUTES = 120
+ADMIN_IDLE_SECONDS = 30 * 60
+_admin_seen = {}
 KKM_ENV = os.environ.get("KKM_ENV", "development").strip().lower()
 IS_PRODUCTION = KKM_ENV in ("production", "prod")
 
@@ -71,13 +75,23 @@ def normalize_username(raw: str) -> str:
     return (raw or "").strip().lower()
 
 
-def create_access_token(phone: str) -> str:
-    expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    return jwt.encode({"sub": "admin", "phone": phone, "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
+def create_access_token(phone: str, token_version: int = 1) -> str:
+    expire = datetime.utcnow() + timedelta(minutes=ADMIN_TOKEN_EXPIRE_MINUTES)
+    return jwt.encode(
+        {"sub": "admin", "phone": phone, "tv": int(token_version or 1), "exp": expire},
+        SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+
+
+def create_scoped_token(scope: str, minutes: int = 5) -> str:
+    """Short-lived token for authenticator setup or the second login step. Not an admin session."""
+    expire = datetime.utcnow() + timedelta(minutes=minutes)
+    return jwt.encode({"sub": scope, "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def create_department_token(user_id: int, token_version: int) -> str:
-    expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire = datetime.utcnow() + timedelta(minutes=DEPARTMENT_TOKEN_EXPIRE_MINUTES)
     return jwt.encode(
         {"sub": "department", "uid": int(user_id), "tv": int(token_version), "exp": expire},
         SECRET_KEY,
@@ -94,10 +108,41 @@ def _decode_token(token: str) -> dict:
         raise HTTPException(status_code=401, detail="Session expired, please log in again")
 
 
-def require_admin(token: str = Depends(oauth2_scheme)):
+def read_scoped_token(token: str, scope: str) -> dict:
     payload = _decode_token(token)
+    if payload.get("sub") != scope:
+        raise HTTPException(status_code=401, detail="Session expired, please log in again")
+    return payload
+
+
+def _assert_admin_session(payload: dict) -> None:
     if payload.get("sub") != "admin":
         raise HTTPException(status_code=403, detail="Administrator access required")
+    try:
+        version = int(payload.get("tv"))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=401, detail="Session expired, please log in again")
+    from database import SessionLocal
+    import models
+
+    db = SessionLocal()
+    try:
+        admin = db.query(models.AdminUser).first()
+        if not admin or int(admin.token_version or 1) != version or int(admin.totp_enabled or 0) != 1:
+            raise HTTPException(status_code=401, detail="Session expired, please log in again")
+        key = f"{admin.id}:{version}"
+        now = time.time()
+        last = _admin_seen.get(key)
+        if last is not None and now - last > ADMIN_IDLE_SECONDS:
+            _admin_seen.pop(key, None)
+            raise HTTPException(status_code=401, detail="Session expired, please log in again")
+        _admin_seen[key] = now
+    finally:
+        db.close()
+
+
+def require_admin(token: str = Depends(oauth2_scheme)):
+    _assert_admin_session(_decode_token(token))
     return True
 
 
@@ -134,7 +179,8 @@ def require_actor(token: str = Depends(oauth2_scheme)):
     """Central admin, or the department user stored in the token."""
     payload = _decode_token(token)
     if payload.get("sub") == "admin":
-        return {"role": "admin", "user": None, "name": payload.get("phone") or "admin"}
+        _assert_admin_session(payload)
+        return {"role": "admin", "user": None, "name": "admin"}
     if payload.get("sub") == "department":
         user = _load_department_user(payload)
         return {"role": "department", "user": user, "name": user.username}

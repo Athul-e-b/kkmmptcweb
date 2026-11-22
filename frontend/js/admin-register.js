@@ -99,7 +99,7 @@
                 otpErr.classList.remove('hidden');
                 return;
             }
-            window.location.replace('/admin-login');
+            window.location.replace('/staff-portal/');
         } catch (ex) {
             otpErr.textContent = 'Could not reach the server.';
             otpErr.classList.remove('hidden');

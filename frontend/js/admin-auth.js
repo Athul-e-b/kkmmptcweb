@@ -91,9 +91,40 @@ async function adminLogin(e) {
     }
 }
 
-function adminLogout() {
+async function adminLogout() {
+    const token = getAdminToken();
+    if (token) {
+        try {
+            await fetch('/api/admin/logout', {
+                method: 'POST',
+                headers: { Authorization: 'Bearer ' + token },
+            });
+        } catch (err) { /* clear the browser session either way */ }
+    }
     sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-    showLoginPanel();
+    window.location.replace('/staff-portal/');
+}
+
+async function changeAdminPassword(event) {
+    event.preventDefault();
+    const form = event.target;
+    const message = document.getElementById('adminSecurityMessage');
+    if (message) message.textContent = '';
+    try {
+        await apiCall('/api/admin/password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                current_password: form.current_password.value,
+                new_password: form.new_password.value,
+                confirm_password: form.confirm_password.value,
+                code: form.code.value.trim(),
+            }),
+        });
+        await adminLogout();
+    } catch (err) {
+        if (message) message.textContent = err.message;
+    }
 }
 
 // Kept as an alias since department-admin.html's inline HTML calls
@@ -102,9 +133,7 @@ function deptLogin(e) { return adminLogin(e); }
 function deptLogout() { return adminLogout(); }
 
 function showLoginPanel() {
-    document.getElementById('loginPanel').classList.remove('hidden');
-    document.getElementById('adminWorkspace').classList.add('hidden');
-    document.getElementById('logoutBtn').classList.add('hidden');
+    window.location.replace('/staff-portal/');
 }
 
 async function showAdminWorkspace() {
@@ -117,6 +146,8 @@ async function showAdminWorkspace() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const securityForm = document.getElementById('adminSecurityForm');
+    if (securityForm) securityForm.addEventListener('submit', changeAdminPassword);
     if (getAdminToken()) {
         showAdminWorkspace();
     } else {

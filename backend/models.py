@@ -293,6 +293,8 @@ class DepartmentUser(Base):
     email = Column(String(160), nullable=True, unique=True, index=True)
     is_active = Column(Integer, nullable=False, default=1)
     token_version = Column(Integer, nullable=False, default=1)
+    failed_attempts = Column(Integer, nullable=False, default=0)
+    locked_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -311,7 +313,23 @@ class AdminUser(Base):
     phone = Column(String(20), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     setup_completed = Column(Integer, nullable=False, default=1)
+    totp_secret = Column(String(64), nullable=True)
+    totp_enabled = Column(Integer, nullable=False, default=0)
+    token_version = Column(Integer, nullable=False, default=1)
+    failed_attempts = Column(Integer, nullable=False, default=0)
+    locked_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class SecurityAuditLog(Base):
+    """Login and administration events. Never store passwords or tokens."""
+    __tablename__ = "security_audit_logs"
+    id = Column(Integer, primary_key=True, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    event = Column(String(40), nullable=False)
+    actor = Column(String(120), nullable=False, default="unknown")
+    ip = Column(String(64), nullable=True)
+    detail = Column(String(300), nullable=True)
 
 
 class IICPage(Base):

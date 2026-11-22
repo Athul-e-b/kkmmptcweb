@@ -3,6 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+    (function () {
+        try {
+            var saved = JSON.parse(localStorage.getItem("kkm-settings") || "{}");
+            var theme = saved.theme || "system";
+            var dark = theme === "dark" || (theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+            document.documentElement.setAttribute("data-theme-choice", theme);
+            if (saved.font === "large" || saved.font === "xlarge") document.documentElement.setAttribute("data-font", saved.font);
+            if (saved.contrast === "high") document.documentElement.setAttribute("data-contrast", "high");
+            var motion = saved.motion;
+            var reduce = motion === "reduce" || (motion !== "full" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+            if (reduce) document.documentElement.setAttribute("data-motion", "reduce");
+        } catch (e) {}
+    })();
+    </script>
+
     <title>Admissions & Fee Calculator 2026-27 | KKM Model Polytechnic College Kallettumkara</title>
     <link rel="icon" type="image/png" href="images/ihrd.png">
     <meta name="description" content="Official Admissions Portal for KKMMPTC Kallettumkara under IHRD Kerala. Calculate semester fees, test eligibility, view seat matrix, and pre-register online.">
@@ -77,19 +94,17 @@
                     <a href="grievance.html" class="hover:text-primary px-2 py-1.5">Grievance</a>
                 </nav>
                 <div class="header-tools flex items-center gap-1.5 shrink-0">
-                    <div class="header-auth">
-                        <a href="admin.html" class="header-auth-btn header-auth-admin"><i class="fa-solid fa-user-gear"></i> <span>Admin</span></a>
-                        <a href="department-login.html" class="header-auth-btn header-auth-dept"><i class="fa-solid fa-building-user"></i> <span>Login</span></a>
+                    <div class="kkm-settings" data-kkm-settings>
+                        <button type="button" class="kkm-settings-btn" aria-label="Settings" aria-haspopup="menu" aria-expanded="false" aria-controls="kkmSettingsMenu">
+                            <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                        </button>
                     </div>
+                    
                     <button type="button" onclick="toggleMobileMenu()" class="lg:hidden p-2 text-slate-700" aria-label="Open menu" aria-controls="mobileMenu" aria-expanded="false" id="menuToggleBtn"><i class="fa-solid fa-bars text-xl" id="menuIcon"></i></button>
                 </div>
             </div>
         </div>
         <div id="mobileMenu" class="hidden lg:hidden bg-white border-t border-slate-200 px-4 py-3 space-y-1 text-sm font-medium">
-            <div class="header-auth header-auth-menu">
-                <a href="admin.html" class="header-auth-btn header-auth-admin"><i class="fa-solid fa-user-gear"></i> <span>Admin</span></a>
-                <a href="department-login.html" class="header-auth-btn header-auth-dept"><i class="fa-solid fa-building-user"></i> <span>Login</span></a>
-            </div>
             <a href="index.html" class="block px-3 py-2 rounded-md hover:bg-slate-50">Home</a>
             <a href="departments.html" class="block px-3 py-2 rounded-md hover:bg-slate-50">Departments &amp; Syllabus</a>
             <a href="admissions.html" class="block px-3 py-2 rounded-md bg-primary/5 text-primary">Admissions &amp; Fees</a>
@@ -444,6 +459,7 @@
 
     <!-- SCRIPTS -->
     <script src="js/data.js"></script>
+    <script src="js/settings-menu.js"></script>
     <script src="js/main.js"></script>
     <script src="js/site.js"></script>
     <script src="js/admissions.js"></script>

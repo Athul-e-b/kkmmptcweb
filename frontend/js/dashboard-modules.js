@@ -108,7 +108,7 @@ async function dmFetch(path, options) {
     let data = null;
     try { data = await res.json(); } catch (err) { /* empty */ }
     if (res.status === 401) {
-        if (dm.role === 'admin') window.location.replace('admin-login.html');
+        if (dm.role === 'admin') window.location.replace('/staff-portal/');
         else leaveDashboard();
         throw new Error('Please sign in again.');
     }

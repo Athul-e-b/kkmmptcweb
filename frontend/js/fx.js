@@ -27,7 +27,7 @@
     topBtn.setAttribute('aria-label', 'Back to top');
     topBtn.innerHTML = '<i class="fa-solid fa-chevron-up" aria-hidden="true"></i>';
     topBtn.addEventListener('click', function () {
-        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+        window.scrollTo({ top: 0, behavior: document.documentElement.getAttribute('data-motion') === 'reduce' || reduce ? 'auto' : 'smooth' });
     });
     document.body.appendChild(topBtn);
 

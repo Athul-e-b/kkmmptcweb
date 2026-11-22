@@ -9,6 +9,9 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 import auth, schemas, models
+import audit_log
+import login_guard
+import staff_access
 
 router = APIRouter(prefix="/api/admin", tags=["admin-auth"])
 
@@ -48,19 +51,54 @@ def _note_failure(key: str):
     _login_hits.setdefault(key, []).append(time.time())
 
 
-@router.post("/login", response_model=schemas.TokenResponse)
+@router.post("/login")
 def login(payload: schemas.LoginRequest, request: Request, db: Session = Depends(get_db)):
+    """Password check for the single administrator. A session is issued only after the authenticator code."""
+    ip = login_guard.client_ip(request)
+    login_guard.reject_if_ip_blocked(ip)
     admin = db.query(models.AdminUser).first()
     if not admin:
-        raise HTTPException(status_code=401, detail="No admin account is registered yet.")
-    ip = request.client.host if request.client else "unknown"
-    bucket = f"login:{ip}"
-    if _rate_limited(bucket):
-        raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
+        login_guard.burn_time()
+        login_guard.note_failure(db, None, ip)
+        audit_log.record("login_failure", "unknown", ip, "Rejected sign-in")
+        raise HTTPException(status_code=401, detail=login_guard.GENERIC_FAILURE)
+    if login_guard.account_is_locked(admin):
+        login_guard.note_failure(db, None, ip)
+        audit_log.record("login_failure", "admin", ip, "Rejected sign-in")
+        raise HTTPException(status_code=401, detail=login_guard.GENERIC_FAILURE)
     if not auth.verify_password(payload.password, admin.password_hash):
-        _note_failure(bucket)
-        raise HTTPException(status_code=401, detail="Incorrect password")
-    return schemas.TokenResponse(access_token=auth.create_access_token(admin.phone))
+        login_guard.note_failure(db, admin, ip)
+        audit_log.record("login_failure", "admin", ip, "Rejected sign-in")
+        raise HTTPException(status_code=401, detail=login_guard.GENERIC_FAILURE)
+    return staff_access._admin_challenge(admin, db, ip)
+
+
+@router.post("/logout")
+def logout(request: Request, _admin: bool = Depends(auth.require_admin), db: Session = Depends(get_db)):
+    admin = db.query(models.AdminUser).first()
+    if admin:
+        admin.token_version = int(admin.token_version or 1) + 1
+        db.commit()
+    audit_log.record("logout", "admin", login_guard.client_ip(request), "Administrator signed out")
+    return {"ok": True}
+
+
+@router.post("/password")
+def change_password(
+    payload: schemas.AdminPasswordChange,
+    request: Request,
+    _admin: bool = Depends(auth.require_admin),
+    db: Session = Depends(get_db),
+):
+    staff_access.change_admin_password(
+        db,
+        payload.current_password,
+        payload.new_password,
+        payload.confirm_password,
+        payload.code,
+        login_guard.client_ip(request),
+    )
+    return {"ok": True, "message": "Password changed. Sign in again."}
 
 
 @router.post("/register")

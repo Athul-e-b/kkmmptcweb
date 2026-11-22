@@ -482,8 +482,7 @@ function executeGlobalSearch() {
         { text: 'First Year Common Curriculum Subjects and Faculty', link: 'first-year.html' },
         { text: 'Campus Facilities: Library, Specialized Labs, NSS, Women Cell', link: 'index.html#facilities' },
         { text: 'Downloads: Syllabus, Prospectus, AICTE EOA Documents', link: 'index.html#downloads' },
-        { text: 'Grievance Redressal: File academic, administrative, or ragging complaints', link: 'grievance.html' },
-        { text: 'Admin Content Management System', link: 'admin.html' }
+        { text: 'Grievance Redressal: File academic, administrative, or ragging complaints', link: 'grievance.html' }
     ];
 
     const results = database.filter(r => r.text.toLowerCase().includes(query));

@@ -12,6 +12,24 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+class StaffLoginRequest(BaseModel):
+    username: str = Field(..., min_length=1, max_length=160)
+    password: str = Field(..., min_length=1, max_length=200)
+
+
+class StaffMfaRequest(BaseModel):
+    code: str = Field(..., min_length=6, max_length=8)
+    setup_token: Optional[str] = None
+    challenge_token: Optional[str] = None
+
+
+class AdminPasswordChange(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=200)
+    new_password: str = Field(..., min_length=8, max_length=200)
+    confirm_password: str = Field(..., min_length=8, max_length=200)
+    code: str = Field(..., min_length=6, max_length=8)
+
+
 class DepartmentOut(BaseModel):
     id: int
     code: str

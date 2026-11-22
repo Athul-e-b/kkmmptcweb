@@ -28,6 +28,7 @@ PRIVATE_PREFIXES = (
     "/department-admin.html",
     "/department-dashboard.html",
     "/department-login.html",
+    "/staff-portal",
     "/api/",
     "/docs",
     "/redoc",
@@ -44,6 +45,7 @@ Disallow: /admin-register.html
 Disallow: /department-admin.html
 Disallow: /department-dashboard.html
 Disallow: /department-login.html
+Disallow: /staff-portal
 Disallow: /api/
 Disallow: /docs
 Disallow: /redoc

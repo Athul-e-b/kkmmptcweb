@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Staff Portal | KKMMPTC</title>
+    <link rel="icon" type="image/png" href="/images/ihrd.png">
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Inter, sans-serif;
+            color: #142033;
+            background: #e7eef6;
+        }
+        .wrap {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: minmax(240px, 420px) 1fr;
+        }
+        .panel {
+            background: #10233f;
+            color: #fff;
+            padding: 48px 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .mark { display: flex; gap: 14px; align-items: center; }
+        .mark img { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 12px; }
+        h1 { font-size: 1.7rem; line-height: 1.25; margin: 28px 0 8px; }
+        .panel p { margin: 0; color: #c9d6e8; line-height: 1.5; }
+        .form-side { display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+        form, .step {
+            width: min(420px, 100%);
+            background: #fff;
+            border: 1px solid #d5dfeb;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 12px 30px rgba(16, 35, 63, 0.08);
+        }
+        h2 { margin: 0 0 6px; font-size: 1.25rem; }
+        .hint { margin: 0 0 18px; color: #526277; font-size: 0.92rem; }
+        label { display: block; font-size: 0.82rem; font-weight: 650; margin-bottom: 12px; }
+        input {
+            display: block;
+            width: 100%;
+            margin-top: 6px;
+            padding: 11px 12px;
+            border: 1px solid #c5d0de;
+            border-radius: 8px;
+            font: inherit;
+        }
+        button {
+            width: 100%;
+            margin-top: 8px;
+            border: 0;
+            border-radius: 8px;
+            padding: 12px;
+            background: #0066ff;
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button:disabled { opacity: 0.7; cursor: wait; }
+        .error { display: none; margin: 0 0 12px; color: #9f1239; font-size: 0.88rem; }
+        .secret {
+            font-family: ui-monospace, monospace;
+            letter-spacing: 0.04em;
+            background: #f4f7fb;
+            border-radius: 8px;
+            padding: 10px;
+            word-break: break-all;
+            margin-bottom: 12px;
+        }
+        @media (max-width: 800px) {
+            .wrap { grid-template-columns: 1fr; }
+            .panel { min-height: auto; }
+        }
+        html[data-theme="dark"] body { background: #171624; color: #F3F1FA; }
+        html[data-theme="dark"] form,
+        html[data-theme="dark"] .step { background: #211F31; color: #F3F1FA; border-color: #3B374D; }
+        html[data-theme="dark"] .hint { color: #B9B5C9; }
+        html[data-theme="dark"] input,
+        html[data-theme="dark"] .secret { background: #29263B; color: #F3F1FA; border-color: #3B374D; }
+        html[data-theme="dark"] button { background: #5623DC; color: #fff; }
+    </style>
+    <script>
+    (function () {
+        try {
+            var saved = JSON.parse(localStorage.getItem("kkm-settings") || "{}");
+            var theme = saved.theme || "system";
+            var dark = theme === "dark" || (theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        } catch (e) {}
+    })();
+    </script>
+</head>
+<body>
+    <div class="wrap">
+        <aside class="panel">
+            <div>
+                <div class="mark">
+                    <img src="/images/ihrd.png" alt="IHRD">
+                    <strong>KKMMPTC Kallettumkara</strong>
+                </div>
+                <h1>Staff Portal</h1>
+                <p>Department staff use the username issued for their department. The college administrator uses the registered mobile number or email address.</p>
+            </div>
+            <p>Institute of Human Resources Development</p>
+        </aside>
+        <main class="form-side">
+            <form id="signIn">
+                <h2>Sign in</h2>
+                <p class="hint">Use your staff username. If sign-in keeps failing, wait a few minutes and try again.</p>
+                <p id="error" class="error" role="alert"></p>
+                <label>Username
+                    <input name="username" autocomplete="username" required maxlength="160">
+                </label>
+                <label>Password
+                    <input name="password" type="password" autocomplete="current-password" required maxlength="200">
+                </label>
+                <button type="submit">Continue</button>
+            </form>
+            <form id="mfa" class="step" hidden>
+                <h2 id="mfaTitle">Authenticator code</h2>
+                <p id="mfaHint" class="hint">Enter the 6-digit code from your authenticator app.</p>
+                <p id="mfaSecret" class="secret" hidden></p>
+                <p id="mfaError" class="error" role="alert"></p>
+                <label>6-digit code
+                    <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,8}" required>
+                </label>
+                <button type="submit">Verify</button>
+            </form>
+        </main>
+    </div>
+    <script>
+        const ADMIN_TOKEN_KEY = "kkm_dept_admin_token";
+        const DEPT_TOKEN_KEY = "kkm_department_token";
+        let pending = null;
+
+        function showError(id, message) {
+            const box = document.getElementById(id);
+            box.textContent = message || "Sign-in failed";
+            box.style.display = "block";
+        }
+
+        function failureText(res, data) {
+            const detail = data && data.detail;
+            if (typeof detail === "string" && detail) return detail;
+            if (res.status === 429) return "Too many attempts. Try again later.";
+            return "Invalid username or password";
+        }
+
+        function enter(result) {
+            if (result.role === "department" && result.access_token) {
+                sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+                sessionStorage.setItem(DEPT_TOKEN_KEY, result.access_token);
+                window.location.replace("/department-dashboard.html");
+                return;
+            }
+            if (result.role === "admin" && result.access_token) {
+                sessionStorage.removeItem(DEPT_TOKEN_KEY);
+                sessionStorage.setItem(ADMIN_TOKEN_KEY, result.access_token);
+                window.location.replace("/admin.html");
+            }
+        }
+
+        document.getElementById("signIn").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const form = event.target;
+            const button = form.querySelector("button");
+            document.getElementById("error").style.display = "none";
+            button.disabled = true;
+            try {
+                const res = await fetch("/api/staff-portal/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        username: form.username.value.trim(),
+                        password: form.password.value,
+                    }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    showError("error", failureText(res, data));
+                    return;
+                }
+                if (data && data.access_token) {
+                    enter(data);
+                    return;
+                }
+                pending = data || {};
+                form.hidden = true;
+                const step = document.getElementById("mfa");
+                step.hidden = false;
+                const secret = document.getElementById("mfaSecret");
+                if (data && data.mfa_setup_required) {
+                    document.getElementById("mfaTitle").textContent = "Set up your authenticator app";
+                    document.getElementById("mfaHint").textContent = "Add this key to an authenticator app, then enter the 6-digit code it shows.";
+                    secret.hidden = false;
+                    secret.textContent = data.secret || "";
+                }
+            } catch (err) {
+                showError("error", "Could not reach the server.");
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        document.getElementById("mfa").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const form = event.target;
+            const button = form.querySelector("button");
+            document.getElementById("mfaError").style.display = "none";
+            button.disabled = true;
+            const body = { code: form.code.value.trim() };
+            if (pending && pending.setup_token) body.setup_token = pending.setup_token;
+            if (pending && pending.challenge_token) body.challenge_token = pending.challenge_token;
+            try {
+                const res = await fetch("/api/staff-portal/mfa", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data || !data.access_token) {
+                    showError("mfaError", failureText(res, data));
+                    return;
+                }
+                enter(data);
+            } catch (err) {
+                showError("mfaError", "Could not reach the server.");
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

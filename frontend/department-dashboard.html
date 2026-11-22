@@ -71,7 +71,7 @@
     <script>
         function leaveDashboard() {
             clearDepartmentToken();
-            window.location.replace('department-login.html');
+            window.location.replace('/staff-portal/');
         }
 
         async function loadDepartmentDashboard() {
@@ -105,8 +105,14 @@
             const button = document.getElementById('deptLogout');
             button.disabled = true;
             if (window.dmIsAdmin && dmIsAdmin()) {
+                const token = sessionStorage.getItem('kkm_dept_admin_token');
+                if (token) {
+                    try {
+                        await fetch('/api/admin/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+                    } catch (err) { /* still leave the dashboard */ }
+                }
                 sessionStorage.removeItem('kkm_dept_admin_token');
-                window.location.replace('admin-login.html');
+                window.location.replace('/staff-portal/');
                 return;
             }
             try {

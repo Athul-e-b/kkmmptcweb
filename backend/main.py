@@ -12,12 +12,16 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.middleware.gzip import GZipMiddleware
 from sqlalchemy.orm import Session
+from jose import JWTError, jwt
 from seo import ROBOTS_TXT, build_sitemap, canonical_redirect, forwarded_proto, is_private_path, request_host
 
 from database import Base, engine, ensure_sqlite_columns, get_db, SessionLocal, seed_scrolling_notifications_if_empty, seed_campus_pages_if_missing, seed_first_year_if_missing
 from department_labs import seed_department_laboratories
+import auth
+import audit_log
+import login_guard
 import models
-from routers import admin_auth, departments, staff, events, principal, grievances, notices, applications, gallery, college_info, scrolling_notifications, department_auth, department_users, campus_life, clubs, department_content, first_year
+from routers import admin_auth, departments, staff, events, principal, grievances, notices, applications, gallery, college_info, scrolling_notifications, department_auth, department_users, campus_life, clubs, department_content, first_year, staff_portal
 
 Base.metadata.create_all(bind=engine)
 ensure_sqlite_columns()
@@ -33,8 +37,16 @@ finally:
 app = FastAPI(title="KKMMPTC Admin API", version="1.0.0")
 
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_credentials=True,
-    allow_methods=["*"], allow_headers=["*"],
+    CORSMiddleware,
+    allow_origins=[
+        "https://kkmmptc.com",
+        "https://www.kkmmptc.com",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+    ],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
@@ -55,6 +67,48 @@ async def no_cache_for_frontend(request: Request, call_next):
         response.headers["Expires"] = "0"
     if is_private_path(request.url.path):
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if forwarded_proto(request.headers) == "https" or request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+
+
+_AUDIT_SKIP = ("/login", "/mfa", "/logout", "/register", "/password")
+
+
+def _audit_actor(request: Request) -> str:
+    header = request.headers.get("authorization") or ""
+    if not header.lower().startswith("bearer "):
+        return "anonymous"
+    try:
+        payload = jwt.decode(header.split(" ", 1)[1].strip(), auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
+    except (JWTError, IndexError, AttributeError):
+        return "anonymous"
+    if payload.get("sub") == "admin":
+        return "admin"
+    if payload.get("sub") == "department":
+        return "department:" + str(payload.get("uid") or "")
+    return "anonymous"
+
+
+@app.middleware("http")
+async def audit_protected_changes(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if request.method not in ("POST", "PUT", "PATCH", "DELETE") or not path.startswith("/api/"):
+        return response
+    if response.status_code >= 400 or any(part in path for part in _AUDIT_SKIP):
+        return response
+    if "department-users" in path:
+        event = "account_change"
+    elif "department-content" in path or "department-clubs" in path or path.startswith("/api/staff"):
+        event = "content_change"
+    else:
+        event = "admin_change"
+    audit_log.record(event, _audit_actor(request), login_guard.client_ip(request), f"{request.method} {path}")
     return response
 
 
@@ -83,6 +137,7 @@ app.include_router(gallery.router)
 app.include_router(college_info.router)
 app.include_router(scrolling_notifications.router)
 app.include_router(department_auth.router)
+app.include_router(staff_portal.router)
 app.include_router(department_users.router)
 app.include_router(campus_life.router)
 app.include_router(clubs.router)
@@ -130,6 +185,15 @@ def admin_register_page(db: Session = Depends(get_db)):
     if not os.path.isfile(path):
         raise HTTPException(status_code=404, detail="Not found")
     return FileResponse(path, headers={"X-Robots-Tag": "noindex, nofollow"})
+
+
+@app.get("/staff-portal", include_in_schema=False)
+@app.get("/staff-portal/", include_in_schema=False)
+def staff_portal_page():
+    path = os.path.join(FRONTEND_DIR, "staff-portal", "index.html")
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(path, headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store"})
 
 
 @app.get("/admin-login", include_in_schema=False)
