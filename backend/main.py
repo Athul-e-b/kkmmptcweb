@@ -17,17 +17,19 @@ from seo import ROBOTS_TXT, build_sitemap, canonical_redirect, forwarded_proto, 
 
 from database import Base, engine, ensure_sqlite_columns, get_db, SessionLocal, seed_scrolling_notifications_if_empty, seed_campus_pages_if_missing, seed_first_year_if_missing
 from department_labs import seed_department_laboratories
+from yuga_seed import seed_yuga_if_missing
 import auth
 import audit_log
 import login_guard
 import models
-from routers import admin_auth, departments, staff, events, principal, grievances, notices, applications, gallery, college_info, scrolling_notifications, department_auth, department_users, campus_life, clubs, department_content, first_year, staff_portal
+from routers import admin_auth, departments, staff, events, principal, grievances, notices, applications, gallery, college_info, scrolling_notifications, department_auth, department_users, campus_life, clubs, department_content, first_year, staff_portal, yuga
 
 Base.metadata.create_all(bind=engine)
 ensure_sqlite_columns()
 seed_scrolling_notifications_if_empty()
 seed_campus_pages_if_missing()
 seed_first_year_if_missing()
+seed_yuga_if_missing()
 _lab_db = SessionLocal()
 try:
     seed_department_laboratories(_lab_db)
@@ -143,6 +145,7 @@ app.include_router(campus_life.router)
 app.include_router(clubs.router)
 app.include_router(department_content.router)
 app.include_router(first_year.router)
+app.include_router(yuga.router)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.join(os.path.dirname(BASE_DIR), "frontend")

@@ -1,0 +1,28 @@
+#yugaAdmin { color: #1e1b4b; }
+#yugaAdmin .yuga-admin-shell { background: #fff; border: 1px solid #e4e1fb; border-radius: 1.25rem; padding: 1rem; }
+#yugaAdmin .yuga-admin-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+#yugaAdmin .yuga-admin-kicker { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6548DC; font-weight: 700; margin: 0; }
+#yugaAdmin h2 { margin: 0.15rem 0; font-size: 1.35rem; }
+#yugaAdmin .yuga-admin-tabs { display: flex; gap: 0.4rem; overflow-x: auto; margin: 1rem 0; padding-bottom: 0.2rem; }
+#yugaAdmin .yuga-admin-tabs button { border: 1px solid #ddd8fb; background: #f7f6ff; color: #26155C; border-radius: 999px; padding: 0.45rem 0.8rem; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+#yugaAdmin .yuga-admin-tabs button[aria-selected="true"] { background: #6548DC; color: #fff; border-color: #6548DC; }
+#yugaAdmin .yuga-admin-card, #yugaAdmin form.yuga-admin-card { background: #fbfaff; border: 1px solid #ece9ff; border-radius: 1rem; padding: 1rem; margin-bottom: 0.8rem; }
+#yugaAdmin label { display: block; font-size: 0.75rem; font-weight: 700; }
+#yugaAdmin input:not([type="checkbox"]):not([type="file"]), #yugaAdmin select, #yugaAdmin textarea {
+    width: 100%; margin-top: 0.25rem; border: 1px solid #ddd8fb; border-radius: 0.7rem; padding: 0.55rem 0.7rem; font-size: 0.8rem; background: #fff;
+}
+#yugaAdmin .yuga-admin-grid { display: grid; gap: 0.7rem; }
+#yugaAdmin .yuga-admin-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+#yugaAdmin .yuga-admin-save { background: #6548DC; color: #fff; border: 0; border-radius: 0.7rem; padding: 0.55rem 1rem; font-weight: 700; font-size: 0.8rem; }
+#yugaAdmin .yuga-admin-quiet, #yugaAdmin .yuga-admin-danger { background: #fff; border: 1px solid #c4b5fd; color: #5b21b6; border-radius: 0.7rem; padding: 0.45rem 0.75rem; font-weight: 700; font-size: 0.75rem; }
+#yugaAdmin .yuga-admin-danger { border-color: #fecaca; color: #b91c1c; }
+#yugaAdmin .yuga-admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; }
+#yugaAdmin .yuga-admin-stat { background: #f7f6ff; border-radius: 1rem; padding: 0.8rem; }
+#yugaAdmin .yuga-admin-stat strong { display: block; font-size: 1.4rem; color: #6548DC; }
+#yugaAdmin .yuga-badge { display: inline-block; border-radius: 999px; padding: 0.15rem 0.5rem; font-size: 0.68rem; font-weight: 700; }
+#yugaAdmin .yuga-badge.on { background: #dcfce7; color: #166534; }
+#yugaAdmin .yuga-badge.off { background: #fee2e2; color: #991b1b; }
+#yugaAdmin img.yuga-admin-preview { max-width: 220px; border-radius: 0.8rem; display: block; margin-top: 0.4rem; }
+#yugaAdmin .yuga-admin-item { display: flex; justify-content: space-between; gap: 0.8rem; align-items: flex-start; }
+#yugaAdmin .yuga-admin-error { color: #b91c1c; font-size: 0.8rem; }
+@media (min-width: 760px) { #yugaAdmin .yuga-admin-grid { grid-template-columns: 1fr 1fr; } }

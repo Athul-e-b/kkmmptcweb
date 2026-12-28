@@ -19,6 +19,7 @@ PUBLIC_PAGES = (
     ("/clubs.html", "clubs.html"),
     ("/iic.html", "iic.html"),
     ("/grievance.html", "grievance.html"),
+    ("/yuga.html", "yuga.html"),
 )
 
 PRIVATE_PREFIXES = (

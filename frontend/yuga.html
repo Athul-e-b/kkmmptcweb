@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YUGA’27 | Where Skill Meets Technology | KKMMPTC</title>
+    <meta name="description" content="Experience YUGA’27, the annual technical fest of K. Karunakaran Memorial Model Polytechnic College, Kallettumkara, celebrating creativity, innovation and technology.">
+    <link rel="canonical" href="https://kkmmptc.com/yuga.html">
+    <meta property="og:title" content="YUGA’27 | Where Skill Meets Technology | KKMMPTC">
+    <meta property="og:description" content="Experience YUGA’27, the annual technical fest of K. Karunakaran Memorial Model Polytechnic College, Kallettumkara, celebrating creativity, innovation and technology.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://kkmmptc.com/yuga.html">
+    <meta property="og:image" content="https://kkmmptc.com/images/yuga/hero.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/png" href="images/ihrd.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/yuga.css?v=7">
+</head>
+<body class="yuga-body">
+    <a class="yuga-skip" href="#main">Skip to content</a>
+    <div class="yuga-grid" aria-hidden="true"></div>
+    <div class="yuga-glow yuga-glow-a" aria-hidden="true"></div>
+    <div class="yuga-glow yuga-glow-b" aria-hidden="true"></div>
+
+    <header class="yuga-nav" id="top">
+        <div class="yuga-wrap yuga-nav-row">
+            <a class="yuga-brand" href="#top">
+                <img id="yugaLogo" src="images/yuga/logo.jpg" alt="KKMMPTC">
+                <span>
+                    <strong id="navTitle">YUGA’27</strong>
+                    <small id="navTag">Where Skill Meets Technology</small>
+                </span>
+            </a>
+            <nav class="yuga-nav-links" aria-label="YUGA sections">
+                <a href="#about">About</a>
+                <a href="#events">Events</a>
+                <a href="#schedule">Schedule</a>
+                <a href="#campus">Campus</a>
+                <a href="#contact">Contact</a>
+                <a href="index.html">College</a>
+            </nav>
+            <button type="button" class="yuga-menu-btn" id="yugaMenuBtn" aria-expanded="false" aria-controls="yugaMobileNav" aria-label="Open menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+        <nav class="yuga-mobile" id="yugaMobileNav" hidden>
+            <a href="#about">About</a>
+            <a href="#events">Events</a>
+            <a href="#schedule">Schedule</a>
+            <a href="#campus">Campus</a>
+            <a href="#contact">Contact</a>
+            <a href="index.html">College website</a>
+        </nav>
+    </header>
+
+    <main id="main">
+        <div id="yugaStatus" class="yuga-status" hidden></div>
+
+        <section class="yuga-hero" id="hero" data-section="hero">
+            <div class="yuga-hero-media" id="heroMedia"></div>
+            <div class="yuga-wrap yuga-hero-copy">
+                <p class="yuga-kicker" id="heroCollege">K. Karunakaran Memorial Model Polytechnic College</p>
+                <h1 id="heroTitle">YUGA’27</h1>
+                <p class="yuga-hero-tag" id="heroSubtitle">WHERE SKILL MEETS TECHNOLOGY</p>
+                <p class="yuga-hero-support" id="heroSupport"></p>
+                <ul class="yuga-hero-meta" id="heroMeta"></ul>
+                <div class="yuga-countdown" id="yugaCountdown" hidden>
+                    <div><strong id="cdDays">00</strong><span>Days</span></div>
+                    <div><strong id="cdHours">00</strong><span>Hours</span></div>
+                    <div><strong id="cdMins">00</strong><span>Minutes</span></div>
+                    <div><strong id="cdSecs">00</strong><span>Seconds</span></div>
+                </div>
+                <p class="yuga-countdown-note" id="countdownNote" hidden></p>
+                <div class="yuga-hero-actions" id="heroActions"></div>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="about" data-section="about">
+            <div class="yuga-wrap yuga-about">
+                <div>
+                    <p class="yuga-kicker">About the fest</p>
+                    <h2 id="aboutHeading">WHAT'S IN YUGA’27?</h2>
+                    <div class="yuga-prose" id="aboutText"></div>
+                    <div class="yuga-highlights" id="aboutHighlights"></div>
+                </div>
+                <figure class="yuga-about-figure" id="aboutFigure"></figure>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="events" data-section="events">
+            <div class="yuga-wrap">
+                <p class="yuga-kicker">Compete. Build. Present.</p>
+                <h2>Technical Events</h2>
+                <div class="yuga-event-grid" id="eventGrid"></div>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="schedule" data-section="schedule">
+            <div class="yuga-wrap">
+                <p class="yuga-kicker" id="scheduleDate"></p>
+                <h2>EVENT TIMELINE</h2>
+                <ol class="yuga-timeline" id="scheduleList"></ol>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="inauguration" data-section="inauguration">
+            <div class="yuga-wrap">
+                <p class="yuga-kicker">Opening ceremony</p>
+                <h2>INAUGURATION CEREMONY</h2>
+                <ol class="yuga-programme" id="programmeList"></ol>
+                <details class="yuga-felicitations" id="felicitationBox" hidden>
+                    <summary>Felicitations</summary>
+                    <div id="felicitationList"></div>
+                </details>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="departments" data-section="departments">
+            <div class="yuga-wrap">
+                <p class="yuga-kicker">Academic programmes</p>
+                <h2>SIX DEPARTMENTS. ONE TECHNOLOGICAL VISION.</h2>
+                <div class="yuga-dept-grid" id="deptGrid"></div>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="campus" data-section="campus">
+            <div class="yuga-wrap">
+                <p class="yuga-kicker">KKMMPTC</p>
+                <h2>THE CAMPUS BEHIND THE INNOVATION</h2>
+                <div class="yuga-gallery" id="galleryGrid"></div>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="sponsors" data-section="sponsors">
+            <div class="yuga-wrap">
+                <p class="yuga-kicker">With support from</p>
+                <h2>Our Sponsors</h2>
+                <div class="yuga-sponsor-grid" id="sponsorGrid"></div>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="coordinators" data-section="coordinators">
+            <div class="yuga-wrap">
+                <p class="yuga-kicker">The people behind the fest</p>
+                <h2>MEET THE YUGA’27 TEAM</h2>
+                <div id="coordGroups"></div>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="invitation" data-section="invitation">
+            <div class="yuga-wrap">
+                <article class="yuga-invite" id="inviteCard"></article>
+            </div>
+        </section>
+
+        <section class="yuga-section" id="contact" data-section="contact">
+            <div class="yuga-wrap yuga-contact">
+                <div>
+                    <p class="yuga-kicker">Visit the campus</p>
+                    <h2>JOIN US AT YUGA’27</h2>
+                    <div id="contactBlock"></div>
+                </div>
+                <div class="yuga-map" id="mapBlock"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="yuga-footer" id="yugaFooter"></footer>
+
+    <dialog class="yuga-dialog" id="eventDialog" aria-labelledby="eventDialogTitle">
+        <form method="dialog" class="yuga-dialog-close"><button type="submit" aria-label="Close details">Close</button></form>
+        <div id="eventDialogBody"></div>
+    </dialog>
+
+    <dialog class="yuga-dialog yuga-lightbox" id="galleryDialog">
+        <form method="dialog" class="yuga-dialog-close"><button type="submit" aria-label="Close image">Close</button></form>
+        <img id="galleryDialogImg" alt="">
+        <p id="galleryDialogCap"></p>
+    </dialog>
+
+    <script src="js/yuga.js?v=6"></script>
+</body>
+</html>

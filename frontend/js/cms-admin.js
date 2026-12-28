@@ -46,6 +46,7 @@ function showCmsSection(name) {
         if (back) back.classList.add('hidden');
     }
     if (name === 'first-year' && typeof cmsLoadFirstYear === 'function') cmsLoadFirstYear();
+    if (name === 'yuga' && typeof cmsLoadYuga === 'function') cmsLoadYuga();
 }
 
 function inp(name, label, value = '', extra = '') {

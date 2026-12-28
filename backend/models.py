@@ -713,3 +713,188 @@ class FirstYearLabPhoto(Base):
     laboratory = relationship("FirstYearLaboratory", back_populates="photos")
 
 
+class YugaSettings(Base):
+    """Singleton public-page settings for YUGA. Draft saves stay unpublished until the page is published."""
+    __tablename__ = "yuga_settings"
+    id = Column(Integer, primary_key=True, index=True)
+    fest_title = Column(String(160), nullable=True)
+    tagline = Column(String(200), nullable=True)
+    description = Column(Text, nullable=True)
+    event_date = Column(String(20), nullable=True)
+    start_time = Column(String(20), nullable=True)
+    end_time = Column(String(20), nullable=True)
+    venue = Column(String(240), nullable=True)
+    college_name = Column(String(240), nullable=True)
+    contact_email = Column(String(160), nullable=True)
+    page_title = Column(String(200), nullable=True)
+    meta_description = Column(Text, nullable=True)
+    canonical_url = Column(String(300), nullable=True)
+    og_image_url = Column(String(255), nullable=True)
+    logo_url = Column(String(255), nullable=True)
+    hero_title = Column(String(160), nullable=True)
+    hero_subtitle = Column(String(200), nullable=True)
+    hero_support = Column(Text, nullable=True)
+    hero_bg_url = Column(String(255), nullable=True)
+    hero_main_url = Column(String(255), nullable=True)
+    hero_video_url = Column(String(255), nullable=True)
+    countdown_visible = Column(Integer, nullable=False, default=1)
+    explore_label = Column(String(80), nullable=True)
+    explore_url = Column(String(200), nullable=True)
+    schedule_label = Column(String(80), nullable=True)
+    schedule_url = Column(String(200), nullable=True)
+    register_label = Column(String(80), nullable=True)
+    register_url = Column(String(400), nullable=True)
+    home_label = Column(String(80), nullable=True)
+    about_heading = Column(String(200), nullable=True)
+    about_text = Column(Text, nullable=True)
+    about_extra = Column(Text, nullable=True)
+    about_image_url = Column(String(255), nullable=True)
+    invitation_heading = Column(String(200), nullable=True)
+    invitation_text = Column(Text, nullable=True)
+    invitation_pdf_url = Column(String(255), nullable=True)
+    invitation_visible = Column(Integer, nullable=False, default=1)
+    principal_name = Column(String(160), nullable=True)
+    principal_designation = Column(String(200), nullable=True)
+    address = Column(Text, nullable=True)
+    maps_url = Column(String(400), nullable=True)
+    maps_embed = Column(String(500), nullable=True)
+    phone = Column(String(40), nullable=True)
+    whatsapp = Column(String(40), nullable=True)
+    website_url = Column(String(300), nullable=True)
+    youtube_url = Column(String(300), nullable=True)
+    facebook_url = Column(String(300), nullable=True)
+    instagram_url = Column(String(300), nullable=True)
+    section_config = Column(Text, nullable=True)
+    accent_purple = Column(String(20), nullable=True)
+    accent_cyan = Column(String(20), nullable=True)
+    bg_color = Column(String(20), nullable=True)
+    appearance_bg_url = Column(String(255), nullable=True)
+    banner_url = Column(String(255), nullable=True)
+    footer_text = Column(Text, nullable=True)
+    copyright_text = Column(String(240), nullable=True)
+    is_published = Column(Integer, nullable=False, default=0)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class YugaHighlight(Base):
+    __tablename__ = "yuga_highlights"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(160), nullable=False)
+    description = Column(Text, nullable=True)
+    icon = Column(String(60), nullable=True)
+    display_order = Column(Integer, nullable=False, default=0)
+    is_published = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, nullable=True)
+
+
+class YugaEvent(Base):
+    __tablename__ = "yuga_events"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    short_description = Column(Text, nullable=True)
+    details = Column(Text, nullable=True)
+    category = Column(String(80), nullable=True)
+    event_date = Column(String(40), nullable=True)
+    start_time = Column(String(20), nullable=True)
+    end_time = Column(String(20), nullable=True)
+    venue = Column(String(160), nullable=True)
+    participation = Column(Text, nullable=True)
+    rules = Column(Text, nullable=True)
+    eligibility = Column(Text, nullable=True)
+    team_size = Column(String(80), nullable=True)
+    registration_url = Column(String(400), nullable=True)
+    contact_info = Column(String(240), nullable=True)
+    image_url = Column(String(255), nullable=True)
+    display_order = Column(Integer, nullable=False, default=0)
+    is_active = Column(Integer, nullable=False, default=1)
+    is_published = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, nullable=True)
+
+
+class YugaSchedule(Base):
+    __tablename__ = "yuga_schedule"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    start_time = Column(String(20), nullable=True)
+    end_time = Column(String(20), nullable=True)
+    venue = Column(String(160), nullable=True)
+    description = Column(Text, nullable=True)
+    display_order = Column(Integer, nullable=False, default=0)
+    is_published = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, nullable=True)
+
+
+class YugaProgramme(Base):
+    __tablename__ = "yuga_programme"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    speaker_name = Column(String(200), nullable=True)
+    designation = Column(String(240), nullable=True)
+    timing = Column(String(40), nullable=True)
+    description = Column(Text, nullable=True)
+    image_url = Column(String(255), nullable=True)
+    is_felicitation = Column(Integer, nullable=False, default=0)
+    display_order = Column(Integer, nullable=False, default=0)
+    is_published = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, nullable=True)
+
+
+class YugaDepartment(Base):
+    __tablename__ = "yuga_departments"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(200), nullable=False)
+    short_name = Column(String(40), nullable=True)
+    description = Column(Text, nullable=True)
+    image_url = Column(String(255), nullable=True)
+    page_url = Column(String(300), nullable=True)
+    display_order = Column(Integer, nullable=False, default=0)
+    is_published = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, nullable=True)
+
+
+class YugaSponsor(Base):
+    __tablename__ = "yuga_sponsors"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(200), nullable=False)
+    logo_url = Column(String(255), nullable=True)
+    website_url = Column(String(400), nullable=True)
+    display_order = Column(Integer, nullable=False, default=0)
+    is_published = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, nullable=True)
+
+
+class YugaCoordinator(Base):
+    __tablename__ = "yuga_coordinators"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(160), nullable=False)
+    role = Column(String(160), nullable=True)
+    category = Column(String(40), nullable=False, default="staff")
+    phone = Column(String(40), nullable=True)
+    email = Column(String(160), nullable=True)
+    photo_url = Column(String(255), nullable=True)
+    display_order = Column(Integer, nullable=False, default=0)
+    is_published = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, nullable=True)
+
+
+class YugaGallery(Base):
+    __tablename__ = "yuga_gallery"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=True)
+    description = Column(Text, nullable=True)
+    category = Column(String(60), nullable=True)
+    image_url = Column(String(255), nullable=False)
+    alt_text = Column(String(200), nullable=True)
+    display_order = Column(Integer, nullable=False, default=0)
+    is_published = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, nullable=True)
+
+

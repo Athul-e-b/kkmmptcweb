@@ -1,0 +1,204 @@
+:root {
+    --yuga-bg: #080B1A;
+    --yuga-bg-2: #10162B;
+    --yuga-purple: #6548DC;
+    --yuga-violet: #847EFC;
+    --yuga-cyan: #00D9FF;
+    --yuga-white: #FFFFFF;
+    --yuga-muted: #A8B2CA;
+    --yuga-line: rgba(132, 126, 252, 0.28);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 5.2rem; }
+.yuga-body {
+    margin: 0;
+    color: var(--yuga-white);
+    background: var(--yuga-bg);
+    font-family: Inter, sans-serif;
+    overflow-x: hidden;
+}
+.yuga-skip {
+    position: absolute;
+    left: -999px;
+    top: 0;
+    background: var(--yuga-cyan);
+    color: #041018;
+    padding: 0.5rem 0.8rem;
+    z-index: 80;
+}
+.yuga-skip:focus { left: 0.6rem; top: 0.6rem; }
+.yuga-grid, .yuga-glow { pointer-events: none; position: fixed; inset: 0; z-index: 0; }
+.yuga-grid {
+    background-image:
+        linear-gradient(rgba(0, 217, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(101, 72, 220, 0.06) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: radial-gradient(circle at 50% 20%, #000 20%, transparent 80%);
+}
+.yuga-glow-a { background: radial-gradient(circle at 15% 10%, rgba(101, 72, 220, 0.28), transparent 32%); }
+.yuga-glow-b { background: radial-gradient(circle at 85% 30%, rgba(0, 217, 255, 0.16), transparent 28%); }
+.yuga-wrap { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; position: relative; z-index: 1; }
+.yuga-nav, main, .yuga-footer { position: relative; z-index: 1; }
+.yuga-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    backdrop-filter: blur(16px);
+    background: rgba(8, 11, 26, 0.78);
+    border-bottom: 1px solid var(--yuga-line);
+}
+.yuga-nav-row { display: flex; align-items: center; justify-content: space-between; min-height: 4.4rem; gap: 1rem; }
+.yuga-brand { display: flex; align-items: center; gap: 0.7rem; color: inherit; text-decoration: none; }
+.yuga-brand img { width: 42px; height: 42px; object-fit: cover; border-radius: 12px; border: 1px solid var(--yuga-line); }
+.yuga-brand strong { display: block; font-family: Orbitron, sans-serif; letter-spacing: 0.08em; }
+.yuga-brand small { color: var(--yuga-muted); font-family: Rajdhani, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.yuga-nav-links { display: none; gap: 1rem; }
+.yuga-nav-links a, .yuga-mobile a { color: var(--yuga-muted); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+.yuga-nav-links a:hover, .yuga-mobile a:hover, .yuga-nav-links a:focus, .yuga-mobile a:focus { color: var(--yuga-cyan); }
+.yuga-menu-btn { background: transparent; color: #fff; border: 1px solid var(--yuga-line); border-radius: 10px; width: 42px; height: 42px; }
+.yuga-mobile { display: grid; gap: 0.4rem; padding: 0 1rem 1rem; }
+.yuga-mobile[hidden] { display: none; }
+.yuga-hero { min-height: calc(100vh - 4.4rem); display: grid; align-items: end; position: relative; overflow: hidden; }
+.yuga-hero-media, .yuga-hero-media img, .yuga-hero-media video {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.yuga-hero-media::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(8,11,26,0.35), rgba(8,11,26,0.92) 78%);
+}
+.yuga-hero-copy { padding: 5.5rem 0 3rem; }
+.yuga-kicker {
+    font-family: Rajdhani, sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--yuga-cyan);
+    font-weight: 700;
+    margin: 0 0 0.6rem;
+    overflow-wrap: anywhere;
+}
+h1, h2, h3 { font-family: "Space Grotesk", sans-serif; margin: 0 0 0.8rem; }
+.yuga-hero h1 {
+    font-family: Orbitron, sans-serif;
+    font-size: clamp(3rem, 10vw, 7rem);
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-shadow: 0 0 28px rgba(0, 217, 255, 0.45), 0 2px 18px rgba(0, 0, 0, 0.65);
+    animation: yugaTitle 1.1s ease both;
+}
+.yuga-hero-tag { font-family: Rajdhani, sans-serif; font-size: clamp(1.1rem, 3vw, 1.8rem); letter-spacing: 0.22em; color: var(--yuga-violet); margin: 0 0 1rem; }
+.yuga-hero-support, .yuga-prose, .yuga-muted { color: var(--yuga-muted); line-height: 1.7; max-width: 42rem; }
+.yuga-hero-meta { display: flex; flex-wrap: wrap; gap: 0.7rem; padding: 0; list-style: none; margin: 1.2rem 0; }
+.yuga-hero-meta li, .yuga-chip {
+    border: 1px solid var(--yuga-line);
+    background: rgba(16, 22, 43, 0.72);
+    border-radius: 999px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+    max-width: 100%;
+}
+.yuga-countdown { display: flex; gap: 0.7rem; flex-wrap: wrap; margin: 1.2rem 0; }
+.yuga-countdown div {
+    min-width: 78px;
+    text-align: center;
+    padding: 0.7rem 0.5rem;
+    border-radius: 16px;
+    background: rgba(16, 22, 43, 0.8);
+    border: 1px solid var(--yuga-line);
+    box-shadow: 0 0 18px rgba(101, 72, 220, 0.18);
+}
+.yuga-countdown strong { display: block; font-family: Orbitron, sans-serif; font-size: 1.4rem; color: var(--yuga-cyan); }
+.yuga-countdown span { color: var(--yuga-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.yuga-hero-actions, .yuga-card-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.yuga-btn, .yuga-btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+    border-radius: 999px; padding: 0.75rem 1.15rem; text-decoration: none; font-weight: 700; border: 0; cursor: pointer;
+}
+.yuga-btn { background: linear-gradient(90deg, var(--yuga-purple), #3d8bff); color: #fff; box-shadow: 0 0 22px rgba(101, 72, 220, 0.35); }
+.yuga-btn-ghost { background: transparent; color: #fff; border: 1px solid var(--yuga-line); }
+.yuga-btn:hover, .yuga-btn-ghost:hover { transform: translateY(-1px); }
+.yuga-section { padding: 4.5rem 0; scroll-margin-top: 5.2rem; }
+.yuga-section h2 { font-size: clamp(1.6rem, 4vw, 2.5rem); }
+.yuga-about, .yuga-contact { display: grid; gap: 1.5rem; }
+.yuga-about-figure, .yuga-card, .yuga-invite, .yuga-map, .yuga-person, .yuga-sponsor {
+    background: rgba(16, 22, 43, 0.72);
+    border: 1px solid var(--yuga-line);
+    border-radius: 22px;
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+}
+a.yuga-card, a.yuga-dept, a.yuga-sponsor { color: inherit; text-decoration: none; }
+a.yuga-dept h3, a.yuga-sponsor strong { color: #fff; }
+.yuga-about-figure img, .yuga-card img, .yuga-dept img, .yuga-gallery img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yuga-about-figure { min-height: 280px; }
+.yuga-highlights, .yuga-event-grid, .yuga-dept-grid, .yuga-sponsor-grid, .yuga-gallery, .yuga-people { display: grid; gap: 1rem; }
+.yuga-highlight, .yuga-card, .yuga-dept, .yuga-person, .yuga-sponsor { padding: 0; }
+.yuga-highlight { padding: 1rem; }
+.yuga-highlight i { color: var(--yuga-cyan); }
+.yuga-card img, .yuga-dept img { height: 180px; }
+.yuga-card-body, .yuga-dept-body, .yuga-person-body { padding: 1rem 1rem 1.15rem; }
+.yuga-card p, .yuga-dept p, .yuga-person p { color: var(--yuga-muted); }
+.yuga-timeline, .yuga-programme { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: 0.8rem; }
+.yuga-timeline li, .yuga-programme li {
+    display: grid; gap: 0.4rem;
+    padding: 1rem 1.1rem;
+    border-left: 3px solid var(--yuga-cyan);
+    background: rgba(16, 22, 43, 0.7);
+    border-radius: 0 16px 16px 0;
+}
+.yuga-time { font-family: Rajdhani, sans-serif; color: var(--yuga-cyan); font-weight: 700; letter-spacing: 0.08em; }
+.yuga-felicitations { margin-top: 1rem; border: 1px solid var(--yuga-line); border-radius: 16px; padding: 0.8rem 1rem; background: rgba(16,22,43,0.6); }
+.yuga-gallery figure { margin: 0; }
+.yuga-gallery button { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.yuga-gallery img { height: 180px; border-radius: 18px; }
+.yuga-sponsor { min-height: 120px; display: grid; place-items: center; padding: 1rem; text-align: center; }
+.yuga-sponsor img { max-height: 64px; max-width: 140px; object-fit: contain; }
+.yuga-invite { padding: 1.6rem; }
+.yuga-invite p { color: var(--yuga-muted); line-height: 1.75; }
+.yuga-map iframe { width: 100%; min-height: 280px; border: 0; }
+.yuga-footer { border-top: 1px solid var(--yuga-line); padding: 2.4rem 0; background: #070914; }
+.yuga-footer a { color: var(--yuga-cyan); }
+.yuga-dialog {
+    width: min(720px, calc(100% - 1.5rem));
+    max-height: min(88vh, 820px);
+    overflow: auto;
+    border: 1px solid var(--yuga-line);
+    border-radius: 20px;
+    background: #10162B;
+    color: #fff;
+    padding: 1.2rem;
+}
+.yuga-dialog::backdrop { background: rgba(4, 6, 16, 0.72); }
+.yuga-dialog-close { display: flex; justify-content: flex-end; position: sticky; top: 0; z-index: 2; background: #10162B; padding-bottom: 0.4rem; }
+.yuga-dialog-close button { background: transparent; color: #fff; border: 1px solid var(--yuga-line); border-radius: 999px; padding: 0.35rem 0.8rem; cursor: pointer; }
+.yuga-dialog img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 12px; margin-bottom: 1rem; display: block; }
+.yuga-dialog h2, .yuga-dialog h3 { color: #fff; }
+.yuga-dialog p { color: var(--yuga-muted); line-height: 1.65; }
+.yuga-dialog strong { color: #fff; }
+.yuga-lightbox img { width: 100%; max-height: min(70vh, 640px); object-fit: contain; border-radius: 12px; margin-bottom: 0.6rem; }
+.yuga-status { width: min(1120px, calc(100% - 2rem)); margin: 1rem auto; padding: 1rem; border-radius: 16px; background: #10162B; }
+.yuga-empty { color: var(--yuga-muted); }
+.reveal { opacity: 1; transform: none; }
+
+@keyframes yugaTitle {
+    from { opacity: 0; letter-spacing: 0.28em; }
+    to { opacity: 1; letter-spacing: 0.08em; }
+}
+
+@media (min-width: 760px) {
+    .yuga-nav-links { display: flex; }
+    .yuga-menu-btn, .yuga-mobile { display: none !important; }
+    .yuga-about, .yuga-contact { grid-template-columns: 1.1fr 0.9fr; align-items: center; }
+    .yuga-highlights, .yuga-event-grid, .yuga-dept-grid, .yuga-people { grid-template-columns: repeat(2, 1fr); }
+    .yuga-sponsor-grid, .yuga-gallery { grid-template-columns: repeat(3, 1fr); }
+    .yuga-timeline li, .yuga-programme li { grid-template-columns: 180px 1fr; }
+}
+@media (min-width: 1040px) {
+    .yuga-event-grid, .yuga-dept-grid { grid-template-columns: repeat(4, 1fr); }
+    .yuga-highlights { grid-template-columns: repeat(4, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .yuga-hero h1, .reveal { animation: none; transition: none; opacity: 1; transform: none; }
+}
