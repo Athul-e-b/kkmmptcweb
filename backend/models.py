@@ -309,16 +309,30 @@ class AdminUser(Base):
     id = Column(Integer, primary_key=True, index=True)
     slot = Column(Integer, unique=True, nullable=False, default=1)
     name = Column(String(120), nullable=False)
+    username = Column(String(32), unique=True, nullable=True, index=True)
     email = Column(String(160), unique=True, nullable=False)
     phone = Column(String(20), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     setup_completed = Column(Integer, nullable=False, default=1)
+    must_change_password = Column(Integer, nullable=False, default=0)
     totp_secret = Column(String(64), nullable=True)
     totp_enabled = Column(Integer, nullable=False, default=0)
     token_version = Column(Integer, nullable=False, default=1)
     failed_attempts = Column(Integer, nullable=False, default=0)
     locked_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class AdminRememberSession(Base):
+    """Hashed remember-me tokens for the administrator. The raw cookie value is never stored."""
+    __tablename__ = "admin_remember_sessions"
+    id = Column(Integer, primary_key=True, index=True)
+    admin_id = Column(Integer, ForeignKey("admin_users.id"), nullable=False, index=True)
+    token_hash = Column(String(64), unique=True, nullable=False, index=True)
+    token_version = Column(Integer, nullable=False, default=1)
+    expires_at = Column(DateTime, nullable=False, index=True)
+    revoked_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
 class SecurityAuditLog(Base):

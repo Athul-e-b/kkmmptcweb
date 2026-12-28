@@ -15,12 +15,14 @@ class TokenResponse(BaseModel):
 class StaffLoginRequest(BaseModel):
     username: str = Field(..., min_length=1, max_length=160)
     password: str = Field(..., min_length=1, max_length=200)
+    remember_me: bool = False
 
 
 class StaffMfaRequest(BaseModel):
     code: str = Field(..., min_length=6, max_length=8)
     setup_token: Optional[str] = None
     challenge_token: Optional[str] = None
+    remember_me: bool = False
 
 
 class AdminPasswordChange(BaseModel):

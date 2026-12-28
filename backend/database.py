@@ -135,11 +135,13 @@ EXTRA_COLUMNS = {
         "locked_until": "DATETIME",
     },
     "admin_users": {
+        "username": "VARCHAR(32)",
         "totp_secret": "VARCHAR(64)",
         "totp_enabled": "INTEGER DEFAULT 0",
         "token_version": "INTEGER DEFAULT 1",
         "failed_attempts": "INTEGER DEFAULT 0",
         "locked_until": "DATETIME",
+        "must_change_password": "INTEGER DEFAULT 0",
     },
     "department_clubs": {
         "description": "TEXT",

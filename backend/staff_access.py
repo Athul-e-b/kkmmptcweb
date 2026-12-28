@@ -23,6 +23,9 @@ def _admin_for_username(db: Session, username: str):
         return query.filter(models.AdminUser.email == email).first()
     if auth.PHONE_RE.match(phone):
         return query.filter(models.AdminUser.phone == phone).first()
+    uname = auth.normalize_username(text)
+    if uname:
+        return query.filter(models.AdminUser.username == uname).first()
     return None
 
 
@@ -55,7 +58,8 @@ def _admin_challenge(admin, db, ip: str) -> dict:
 def authenticate(db: Session, username: str, password: str, ip: str) -> dict:
     login_guard.reject_if_ip_blocked(ip)
     label = auth.normalize_username(username) if "@" not in (username or "") else (username or "").strip().lower()
-    if "@" in (username or ""):
+    admin_match = _admin_for_username(db, username)
+    if "@" in (username or "") or admin_match:
         department_user = None
     else:
         department_user = (
@@ -78,7 +82,7 @@ def authenticate(db: Session, username: str, password: str, ip: str) -> dict:
             "access_token": auth.create_department_token(department_user.id, department_user.token_version or 1),
             "token_type": "bearer",
         }
-    admin = _admin_for_username(db, username)
+    admin = admin_match
     if admin and login_guard.account_is_locked(admin):
         _fail(db, None, ip, "admin", count_account=False)
     if not admin:
@@ -98,12 +102,15 @@ def confirm_setup(db: Session, setup_token: str, code: str, ip: str) -> dict:
     admin.totp_enabled = 1
     admin.token_version = int(admin.token_version or 1) + 1
     db.commit()
+    import remember_sessions
+    remember_sessions.revoke_all(db)
     audit_log.record("mfa_enabled", "admin", ip, "Authenticator app enabled")
     audit_log.record("login_success", "admin", ip, "Administrator")
     return {
         "role": "admin",
         "access_token": auth.create_access_token(admin.phone, admin.token_version),
         "token_type": "bearer",
+        "must_change_password": int(admin.must_change_password or 0) == 1,
     }
 
 
@@ -118,6 +125,7 @@ def confirm_code(db: Session, challenge_token: str, code: str, ip: str) -> dict:
         "role": "admin",
         "access_token": auth.create_access_token(admin.phone, admin.token_version or 1),
         "token_type": "bearer",
+        "must_change_password": int(admin.must_change_password or 0) == 1,
     }
 
 
@@ -137,6 +145,9 @@ def change_admin_password(db: Session, current_password: str, new_password: str,
     if issues:
         raise HTTPException(status_code=400, detail="Password is not strong enough. It needs " + ", ".join(issues) + ".")
     admin.password_hash = auth.hash_password(new_password)
+    admin.must_change_password = 0
     admin.token_version = int(admin.token_version or 1) + 1
     db.commit()
+    import remember_sessions
+    remember_sessions.revoke_all(db)
     audit_log.record("password_change", "admin", ip, "Administrator password changed")

@@ -16,6 +16,7 @@ from jose import JWTError, jwt
 from seo import ROBOTS_TXT, build_sitemap, canonical_redirect, forwarded_proto, is_private_path, request_host
 
 from database import Base, engine, ensure_sqlite_columns, get_db, SessionLocal, seed_scrolling_notifications_if_empty, seed_campus_pages_if_missing, seed_first_year_if_missing
+from admin_setup import ensure_admin_account
 from department_labs import seed_department_laboratories
 from yuga_seed import seed_yuga_if_missing
 import auth
@@ -26,6 +27,7 @@ from routers import admin_auth, departments, staff, events, principal, grievance
 
 Base.metadata.create_all(bind=engine)
 ensure_sqlite_columns()
+ensure_admin_account()
 seed_scrolling_notifications_if_empty()
 seed_campus_pages_if_missing()
 seed_first_year_if_missing()
@@ -83,16 +85,17 @@ _AUDIT_SKIP = ("/login", "/mfa", "/logout", "/register", "/password")
 
 def _audit_actor(request: Request) -> str:
     header = request.headers.get("authorization") or ""
-    if not header.lower().startswith("bearer "):
-        return "anonymous"
-    try:
-        payload = jwt.decode(header.split(" ", 1)[1].strip(), auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
-    except (JWTError, IndexError, AttributeError):
-        return "anonymous"
-    if payload.get("sub") == "admin":
+    if header.lower().startswith("bearer "):
+        try:
+            payload = jwt.decode(header.split(" ", 1)[1].strip(), auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
+        except (JWTError, IndexError, AttributeError):
+            payload = None
+        if payload and payload.get("sub") == "admin":
+            return "admin"
+        if payload and payload.get("sub") == "department":
+            return "department:" + str(payload.get("uid") or "")
+    if auth._admin_from_remember_cookie(request):
         return "admin"
-    if payload.get("sub") == "department":
-        return "department:" + str(payload.get("uid") or "")
     return "anonymous"
 
 

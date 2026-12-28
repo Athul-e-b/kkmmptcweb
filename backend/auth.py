@@ -9,7 +9,7 @@ import os
 import re
 import time
 from datetime import datetime, timedelta
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 import bcrypt
@@ -141,8 +141,46 @@ def _assert_admin_session(payload: dict) -> None:
         db.close()
 
 
-def require_admin(token: str = Depends(oauth2_scheme)):
-    _assert_admin_session(_decode_token(token))
+_PASSWORD_CHANGE_PATHS = {
+    "/api/admin/password",
+    "/api/admin/logout",
+    "/api/admin/session",
+}
+
+
+def _admin_from_remember_cookie(request: Request):
+    from database import SessionLocal
+    import remember_sessions
+
+    db = SessionLocal()
+    try:
+        return remember_sessions.resolve(db, request)
+    finally:
+        db.close()
+
+
+def _authenticate_admin(request: Request, token: str) -> None:
+    if token:
+        _assert_admin_session(_decode_token(token))
+        return
+    if _admin_from_remember_cookie(request):
+        return
+    raise HTTPException(status_code=401, detail="Login required")
+
+
+def require_admin(request: Request, token: str = Depends(oauth2_scheme)):
+    _authenticate_admin(request, token)
+    if request.url.path not in _PASSWORD_CHANGE_PATHS:
+        from database import SessionLocal
+        import models
+
+        db = SessionLocal()
+        try:
+            admin = db.query(models.AdminUser).first()
+            if admin and int(admin.must_change_password or 0) == 1:
+                raise HTTPException(status_code=403, detail="Password change required")
+        finally:
+            db.close()
     return True
 
 
@@ -175,15 +213,19 @@ def require_department_user(token: str = Depends(oauth2_scheme)):
     return _load_department_user(_decode_token(token))
 
 
-def require_actor(token: str = Depends(oauth2_scheme)):
+def require_actor(request: Request, token: str = Depends(oauth2_scheme)):
     """Central admin, or the department user stored in the token."""
-    payload = _decode_token(token)
-    if payload.get("sub") == "admin":
-        _assert_admin_session(payload)
+    if token:
+        payload = _decode_token(token)
+        if payload.get("sub") == "admin":
+            _assert_admin_session(payload)
+            return {"role": "admin", "user": None, "name": "admin"}
+        if payload.get("sub") == "department":
+            user = _load_department_user(payload)
+            return {"role": "department", "user": user, "name": user.username}
+        raise HTTPException(status_code=401, detail="Login required")
+    if _admin_from_remember_cookie(request):
         return {"role": "admin", "user": None, "name": "admin"}
-    if payload.get("sub") == "department":
-        user = _load_department_user(payload)
-        return {"role": "department", "user": user, "name": user.username}
     raise HTTPException(status_code=401, detail="Login required")
 
 

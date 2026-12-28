@@ -4,6 +4,7 @@ import os
 import time
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,7 @@ import auth, schemas, models
 import audit_log
 import login_guard
 import staff_access
+import remember_sessions
 
 router = APIRouter(prefix="/api/admin", tags=["admin-auth"])
 
@@ -73,14 +75,26 @@ def login(payload: schemas.LoginRequest, request: Request, db: Session = Depends
     return staff_access._admin_challenge(admin, db, ip)
 
 
+@router.get("/session")
+def admin_session(_admin: bool = Depends(auth.require_admin), db: Session = Depends(get_db)):
+    admin = db.query(models.AdminUser).first()
+    return {
+        "ok": True,
+        "must_change_password": bool(admin and int(admin.must_change_password or 0) == 1),
+    }
+
+
 @router.post("/logout")
 def logout(request: Request, _admin: bool = Depends(auth.require_admin), db: Session = Depends(get_db)):
     admin = db.query(models.AdminUser).first()
     if admin:
         admin.token_version = int(admin.token_version or 1) + 1
         db.commit()
+    remember_sessions.revoke_all(db)
     audit_log.record("logout", "admin", login_guard.client_ip(request), "Administrator signed out")
-    return {"ok": True}
+    response = JSONResponse({"ok": True})
+    remember_sessions.clear_cookie(response, request)
+    return response
 
 
 @router.post("/password")
@@ -98,7 +112,9 @@ def change_password(
         payload.code,
         login_guard.client_ip(request),
     )
-    return {"ok": True, "message": "Password changed. Sign in again."}
+    response = JSONResponse({"ok": True, "message": "Password changed. Sign in again."})
+    remember_sessions.clear_cookie(response, request)
+    return response
 
 
 @router.post("/register")
