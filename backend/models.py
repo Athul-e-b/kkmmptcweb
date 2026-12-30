@@ -7,7 +7,7 @@ database with the same admin-password check, instead of admin.html's
 original localStorage-only, no-login version.
 """
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Text, ForeignKey, DateTime, Enum, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Text, ForeignKey, DateTime, Enum, UniqueConstraint, LargeBinary
 from sqlalchemy.orm import relationship
 import enum
 from database import Base
@@ -787,6 +787,14 @@ class YugaSettings(Base):
     footer_text = Column(Text, nullable=True)
     copyright_text = Column(String(240), nullable=True)
     is_published = Column(Integer, nullable=False, default=0)
+    allow_multi_event = Column(Integer, nullable=False, default=1)
+    registration_open = Column(Integer, nullable=False, default=1)
+    payment_qr_url = Column(String(255), nullable=True)
+    payment_account_info = Column(Text, nullable=True)
+    screenshot_required = Column(Integer, nullable=False, default=0)
+    spot_registration_visible = Column(Integer, nullable=False, default=1)
+    spot_registration_start = Column(String(20), nullable=True)
+    spot_registration_end = Column(String(20), nullable=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
@@ -823,6 +831,9 @@ class YugaEvent(Base):
     display_order = Column(Integer, nullable=False, default=0)
     is_active = Column(Integer, nullable=False, default=1)
     is_published = Column(Integer, nullable=False, default=0)
+    school_fee = Column(Integer, nullable=True)
+    college_fee = Column(Integer, nullable=True)
+    registration_open = Column(Integer, nullable=False, default=1)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, nullable=True)
 
@@ -910,5 +921,89 @@ class YugaGallery(Base):
     is_published = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, nullable=True)
+
+
+class YugaRegCounter(Base):
+    """Monotonic registration-number source. Deleted registrations never reuse a number."""
+    __tablename__ = "yuga_reg_counters"
+    year = Column(Integer, primary_key=True)
+    last_number = Column(Integer, nullable=False, default=0)
+
+
+class YugaRegistration(Base):
+    __tablename__ = "yuga_registrations"
+    id = Column(Integer, primary_key=True, index=True)
+    public_id = Column(String(24), unique=True, nullable=False, index=True)
+    access_token_hash = Column(String(64), unique=True, nullable=False, index=True)
+    idempotency_key = Column(String(80), unique=True, nullable=True, index=True)
+    student_name = Column(String(120), nullable=False)
+    education = Column(String(20), nullable=False, index=True)
+    institution_name = Column(String(200), nullable=False)
+    standard_or_branch = Column(String(120), nullable=False)
+    email = Column(String(160), nullable=False, index=True)
+    phone = Column(String(20), nullable=False, index=True)
+    total_fee = Column(Integer, nullable=False, default=0)
+    payment_status = Column(String(40), nullable=False, default="Payment Required", index=True)
+    registration_status = Column(String(40), nullable=False, default="Submitted")
+    is_test = Column(Integer, nullable=False, default=0, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    events = relationship("YugaRegistrationEvent", back_populates="registration", cascade="all, delete-orphan")
+    payment = relationship("YugaPayment", back_populates="registration", uselist=False, cascade="all, delete-orphan")
+
+
+class YugaRegistrationEvent(Base):
+    __tablename__ = "yuga_registration_events"
+    __table_args__ = (UniqueConstraint("registration_id", "event_id", name="uq_yuga_reg_event"),)
+    id = Column(Integer, primary_key=True, index=True)
+    registration_id = Column(Integer, ForeignKey("yuga_registrations.id"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("yuga_events.id"), nullable=False, index=True)
+    event_title = Column(String(200), nullable=False)
+    fee_amount = Column(Integer, nullable=False, default=0)
+    fee_category = Column(String(20), nullable=False)
+    registration = relationship("YugaRegistration", back_populates="events")
+    event = relationship("YugaEvent")
+
+
+class YugaPayment(Base):
+    __tablename__ = "yuga_payments"
+    id = Column(Integer, primary_key=True, index=True)
+    registration_id = Column(Integer, ForeignKey("yuga_registrations.id"), unique=True, nullable=False, index=True)
+    amount = Column(Integer, nullable=False, default=0)
+    utr = Column(String(64), unique=True, nullable=True, index=True)
+    screenshot_path = Column(String(255), nullable=True)
+    screenshot_mime = Column(String(80), nullable=True)
+    screenshot_data = Column(LargeBinary, nullable=True)
+    status = Column(String(40), nullable=False, default="Payment Required", index=True)
+    submitted_at = Column(DateTime, nullable=True)
+    verified_by = Column(String(80), nullable=True)
+    verified_at = Column(DateTime, nullable=True)
+    verification_notes = Column(Text, nullable=True)
+    rejection_reason = Column(Text, nullable=True)
+    registration = relationship("YugaRegistration", back_populates="payment")
+
+
+class YugaCoordinatorAccount(Base):
+    """Login account for YUGA registration coordinators. Separate from public team profiles."""
+    __tablename__ = "yuga_coordinator_accounts"
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(32), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)
+    is_active = Column(Integer, nullable=False, default=1)
+    token_version = Column(Integer, nullable=False, default=1)
+    failed_attempts = Column(Integer, nullable=False, default=0)
+    locked_until = Column(DateTime, nullable=True)
+    must_change_password = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class YugaRegAuditLog(Base):
+    __tablename__ = "yuga_reg_audit_logs"
+    id = Column(Integer, primary_key=True, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    event = Column(String(40), nullable=False, index=True)
+    actor = Column(String(120), nullable=False, default="unknown")
+    ip = Column(String(64), nullable=True)
+    detail = Column(String(400), nullable=True)
 
 

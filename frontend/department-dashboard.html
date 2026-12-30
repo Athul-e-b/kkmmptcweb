@@ -83,6 +83,15 @@
                     startDepartmentApp({ role: 'admin' });
                     return;
                 }
+                try {
+                    const adminSession = await fetch('/api/admin/session', { credentials: 'same-origin' });
+                    if (adminSession.ok) {
+                        document.getElementById('deptDash').classList.remove('hidden');
+                        status.classList.add('hidden');
+                        startDepartmentApp({ role: 'admin' });
+                        return;
+                    }
+                } catch (err) { /* fall through to the staff portal */ }
                 leaveDashboard();
                 return;
             }
@@ -106,11 +115,11 @@
             button.disabled = true;
             if (window.dmIsAdmin && dmIsAdmin()) {
                 const token = sessionStorage.getItem('kkm_dept_admin_token');
-                if (token) {
-                    try {
-                        await fetch('/api/admin/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
-                    } catch (err) { /* still leave the dashboard */ }
-                }
+                const headers = {};
+                if (token) headers.Authorization = 'Bearer ' + token;
+                try {
+                    await fetch('/api/admin/logout', { method: 'POST', headers, credentials: 'same-origin' });
+                } catch (err) { /* still leave the dashboard */ }
                 sessionStorage.removeItem('kkm_dept_admin_token');
                 window.location.replace('/staff-portal/');
                 return;

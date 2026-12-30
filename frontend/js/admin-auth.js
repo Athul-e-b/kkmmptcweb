@@ -19,7 +19,7 @@ async function apiCall(path, options = {}) {
     const headers = options.headers || {};
     const token = getAdminToken();
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    const res = await fetch(path, { ...options, headers });
+    const res = await fetch(path, { ...options, headers, credentials: 'same-origin' });
     if (res.status === 401) {
         sessionStorage.removeItem(ADMIN_TOKEN_KEY);
         showLoginPanel();
@@ -93,14 +93,15 @@ async function adminLogin(e) {
 
 async function adminLogout() {
     const token = getAdminToken();
-    if (token) {
-        try {
-            await fetch('/api/admin/logout', {
-                method: 'POST',
-                headers: { Authorization: 'Bearer ' + token },
-            });
-        } catch (err) { /* clear the browser session either way */ }
-    }
+    const headers = {};
+    if (token) headers.Authorization = 'Bearer ' + token;
+    try {
+        await fetch('/api/admin/logout', {
+            method: 'POST',
+            headers,
+            credentials: 'same-origin',
+        });
+    } catch (err) { /* clear the browser session either way */ }
     sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     window.location.replace('/staff-portal/');
 }
@@ -140,6 +141,17 @@ async function showAdminWorkspace() {
     document.getElementById('loginPanel').classList.add('hidden');
     document.getElementById('adminWorkspace').classList.remove('hidden');
     document.getElementById('logoutBtn').classList.remove('hidden');
+    let mustChange = false;
+    try {
+        const session = await apiCall('/api/admin/session');
+        mustChange = !!(session && session.must_change_password);
+    } catch (err) { /* session check failure is handled by apiCall redirect on 401 */ }
+    const notice = document.getElementById('adminPasswordRequired');
+    if (notice) notice.classList.toggle('hidden', !mustChange);
+    if (mustChange && typeof showCmsSection === 'function') {
+        showCmsSection('security');
+        return;
+    }
     if (typeof onAdminWorkspaceReady === 'function') {
         await onAdminWorkspaceReady();
     }
@@ -151,6 +163,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (getAdminToken()) {
         showAdminWorkspace();
     } else {
-        showLoginPanel();
+        fetch('/api/admin/session', { credentials: 'same-origin' }).then((res) => {
+            if (res.ok) showAdminWorkspace();
+            else showLoginPanel();
+        }).catch(() => showLoginPanel());
     }
 });

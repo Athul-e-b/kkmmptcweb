@@ -30,6 +30,7 @@ PRIVATE_PREFIXES = (
     "/department-dashboard.html",
     "/department-login.html",
     "/staff-portal",
+    "/yuga-coordinator.html",
     "/api/",
     "/docs",
     "/redoc",

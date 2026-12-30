@@ -1698,6 +1698,7 @@ img.rounded-full.object-cover,
 
 /* Settings menu, appearance, and accessibility. Light mode is unchanged. */
 .kkm-settings { position: relative; display: flex; align-items: center; }
+.kkm-theme-btn,
 .kkm-settings-btn {
     display: inline-flex;
     align-items: center;
@@ -1713,7 +1714,9 @@ img.rounded-full.object-cover,
     line-height: 1;
     cursor: pointer;
 }
+.kkm-theme-btn:hover,
 .kkm-settings-btn:hover { color: var(--color-brand); background: rgba(0, 102, 255, 0.06); }
+.kkm-theme-btn:focus-visible,
 .kkm-settings-btn:focus-visible,
 .kkm-settings-menu a:focus-visible,
 .kkm-settings-menu button:focus-visible,
@@ -1877,6 +1880,7 @@ html[data-theme="dark"] body select {
 }
 html[data-theme="dark"] body img,
 html[data-theme="dark"] body video { filter: none; }
+html[data-theme="dark"] .kkm-theme-btn,
 html[data-theme="dark"] .kkm-settings-btn { color: #F3F1FA; }
 html[data-theme="dark"] .kkm-settings-menu,
 html[data-theme="dark"] .kkm-choice button,

@@ -52,6 +52,42 @@
     var state = readStore();
     apply(state);
 
+    var themeButton = null;
+
+    function currentTheme() {
+        return root.getAttribute('data-theme-choice') || 'system';
+    }
+
+    function nextTheme(theme) {
+        if (theme === 'system') return 'light';
+        if (theme === 'light') return 'dark';
+        return 'system';
+    }
+
+    function themeIcon(theme) {
+        if (theme === 'light') return 'fa-sun';
+        if (theme === 'dark') return 'fa-moon';
+        return 'fa-desktop';
+    }
+
+    function themeActionLabel(theme) {
+        var next = nextTheme(theme);
+        if (next === 'light') return 'Switch to light theme';
+        if (next === 'dark') return 'Switch to dark theme';
+        return 'Switch to system theme';
+    }
+
+    function paintThemeButton() {
+        if (!themeButton) return;
+        var theme = currentTheme();
+        var icon = themeButton.querySelector('i');
+        var label = themeActionLabel(theme);
+        if (icon) icon.className = 'fa-solid ' + themeIcon(theme);
+        themeButton.setAttribute('aria-label', label);
+        themeButton.setAttribute('title', label);
+        themeButton.setAttribute('data-theme-choice', theme);
+    }
+
     function save(next) {
         state = next;
         writeStore(state);
@@ -61,6 +97,16 @@
 
     var host = document.querySelector('[data-kkm-settings]');
     if (!host) return;
+
+    themeButton = document.createElement('button');
+    themeButton.type = 'button';
+    themeButton.className = 'kkm-theme-btn';
+    themeButton.innerHTML = '<i class="fa-solid fa-desktop" aria-hidden="true"></i>';
+    host.parentNode.insertBefore(themeButton, host);
+    themeButton.addEventListener('click', function () {
+        save(Object.assign({}, state, { theme: nextTheme(currentTheme()) }));
+    });
+    paintThemeButton();
 
     var button = host.querySelector('.kkm-settings-btn');
     var menu = document.createElement('div');
@@ -98,21 +144,6 @@
         { href: '/staff-portal/' }
     );
 
-    var appearanceBtn = item(
-        '<i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i><span><strong>Appearance</strong><small>Light, dark, or system</small></span><i class="fa-solid fa-chevron-down kkm-set-chevron" aria-hidden="true"></i>',
-        { controls: 'kkmAppearance', expanded: false, onClick: function () { togglePanel('appearance'); } }
-    );
-    var appearance = document.createElement('div');
-    appearance.id = 'kkmAppearance';
-    appearance.className = 'kkm-set-panel';
-    appearance.hidden = true;
-    appearance.innerHTML =
-        '<div class="kkm-choice" role="radiogroup" aria-label="Appearance">' +
-        '<button type="button" data-theme-choice="light">Light Mode</button>' +
-        '<button type="button" data-theme-choice="dark">Dark Mode</button>' +
-        '<button type="button" data-theme-choice="system">System Default</button>' +
-        '</div>';
-
     var accessBtn = item(
         '<i class="fa-solid fa-universal-access" aria-hidden="true"></i><span><strong>Accessibility</strong><small>Text, contrast, motion</small></span><i class="fa-solid fa-chevron-down kkm-set-chevron" aria-hidden="true"></i>',
         { controls: 'kkmAccess', expanded: false, onClick: function () { togglePanel('access'); } }
@@ -142,8 +173,6 @@
     downloads.hidden = true;
 
     menu.appendChild(login);
-    menu.appendChild(appearanceBtn);
-    menu.appendChild(appearance);
     menu.appendChild(accessBtn);
     menu.appendChild(access);
     menu.appendChild(downloadsBtn);
@@ -193,12 +222,7 @@
     }
 
     function paint() {
-        var theme = root.getAttribute('data-theme-choice') || 'system';
-        appearance.querySelectorAll('[data-theme-choice]').forEach(function (el) {
-            var on = el.getAttribute('data-theme-choice') === theme;
-            el.setAttribute('aria-checked', on ? 'true' : 'false');
-            el.classList.toggle('is-active', on);
-        });
+        paintThemeButton();
         var font = root.getAttribute('data-font') || 'normal';
         access.querySelectorAll('[data-font-choice]').forEach(function (el) {
             var on = el.getAttribute('data-font-choice') === font;
@@ -216,7 +240,7 @@
     }
 
     function togglePanel(name) {
-        var map = { appearance: [appearanceBtn, appearance], access: [accessBtn, access], downloads: [downloadsBtn, downloads] };
+        var map = { access: [accessBtn, access], downloads: [downloadsBtn, downloads] };
         Object.keys(map).forEach(function (key) {
             var open = key === name && map[key][1].hidden;
             map[key][1].hidden = !open;
@@ -258,10 +282,8 @@
         if (menu.hidden) return;
         menu.hidden = true;
         button.setAttribute('aria-expanded', 'false');
-        appearance.hidden = true;
         access.hidden = true;
         downloads.hidden = true;
-        appearanceBtn.setAttribute('aria-expanded', 'false');
         accessBtn.setAttribute('aria-expanded', 'false');
         downloadsBtn.setAttribute('aria-expanded', 'false');
     }
@@ -272,11 +294,6 @@
         else closeMenu();
     });
 
-    appearance.addEventListener('click', function (event) {
-        var choice = event.target.closest('[data-theme-choice]');
-        if (!choice) return;
-        save(Object.assign({}, state, { theme: choice.getAttribute('data-theme-choice') }));
-    });
     access.addEventListener('click', function (event) {
         var font = event.target.closest('[data-font-choice]');
         if (font) save(Object.assign({}, state, { font: font.getAttribute('data-font-choice') }));
@@ -315,7 +332,10 @@
     });
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
-        if ((state.theme || 'system') === 'system') apply(state);
+        if ((state.theme || 'system') === 'system') {
+            apply(state);
+            paintThemeButton();
+        }
     });
     window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function () {
         if (state.motion !== 'reduce' && state.motion !== 'full') apply(state);

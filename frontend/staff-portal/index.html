@@ -54,6 +54,17 @@
             border-radius: 8px;
             font: inherit;
         }
+        .remember {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 4px 0 8px;
+            font-weight: 550;
+        }
+        .remember input {
+            width: auto;
+            margin: 0;
+        }
         button {
             width: 100%;
             margin-top: 8px;
@@ -87,6 +98,7 @@
         html[data-theme="dark"] .hint { color: #B9B5C9; }
         html[data-theme="dark"] input,
         html[data-theme="dark"] .secret { background: #29263B; color: #F3F1FA; border-color: #3B374D; }
+        html[data-theme="dark"] .remember input { background: transparent; }
         html[data-theme="dark"] button { background: #5623DC; color: #fff; }
     </style>
     <script>
@@ -109,20 +121,24 @@
                     <strong>KKMMPTC Kallettumkara</strong>
                 </div>
                 <h1>Staff Portal</h1>
-                <p>Department staff use the username issued for their department. The college administrator uses the registered mobile number or email address.</p>
+                <p>Department staff use the username issued for their department. The college administrator uses the username admin, or the registered mobile number or email address.</p>
             </div>
             <p>Institute of Human Resources Development</p>
         </aside>
         <main class="form-side">
             <form id="signIn">
                 <h2>Sign in</h2>
-                <p class="hint">Use your staff username. If sign-in keeps failing, wait a few minutes and try again.</p>
+                <p class="hint">Use your staff username or the administrator username. If sign-in keeps failing, wait a few minutes and try again.</p>
                 <p id="error" class="error" role="alert"></p>
                 <label>Username
                     <input name="username" autocomplete="username" required maxlength="160">
                 </label>
                 <label>Password
                     <input name="password" type="password" autocomplete="current-password" required maxlength="200">
+                </label>
+                <label class="remember">
+                    <input name="remember_me" type="checkbox" value="1">
+                    Remember me for 30 days
                 </label>
                 <button type="submit">Continue</button>
             </form>
@@ -142,6 +158,7 @@
         const ADMIN_TOKEN_KEY = "kkm_dept_admin_token";
         const DEPT_TOKEN_KEY = "kkm_department_token";
         let pending = null;
+        let rememberMe = false;
 
         function showError(id, message) {
             const box = document.getElementById(id);
@@ -163,10 +180,11 @@
                 window.location.replace("/department-dashboard.html");
                 return;
             }
-            if (result.role === "admin" && result.access_token) {
+            if (result.role === "admin" && (result.access_token || result.remember_session)) {
                 sessionStorage.removeItem(DEPT_TOKEN_KEY);
-                sessionStorage.setItem(ADMIN_TOKEN_KEY, result.access_token);
-                window.location.replace("/admin.html");
+                if (result.access_token) sessionStorage.setItem(ADMIN_TOKEN_KEY, result.access_token);
+                else sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+                window.location.replace(result.must_change_password ? "/admin.html#security" : "/admin.html");
             }
         }
 
@@ -176,13 +194,16 @@
             const button = form.querySelector("button");
             document.getElementById("error").style.display = "none";
             button.disabled = true;
+            rememberMe = !!(form.remember_me && form.remember_me.checked);
             try {
                 const res = await fetch("/api/staff-portal/login", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin",
                     body: JSON.stringify({
                         username: form.username.value.trim(),
                         password: form.password.value,
+                        remember_me: rememberMe,
                     }),
                 });
                 const data = await res.json().catch(() => null);
@@ -218,17 +239,18 @@
             const button = form.querySelector("button");
             document.getElementById("mfaError").style.display = "none";
             button.disabled = true;
-            const body = { code: form.code.value.trim() };
+            const body = { code: form.code.value.trim(), remember_me: rememberMe };
             if (pending && pending.setup_token) body.setup_token = pending.setup_token;
             if (pending && pending.challenge_token) body.challenge_token = pending.challenge_token;
             try {
                 const res = await fetch("/api/staff-portal/mfa", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin",
                     body: JSON.stringify(body),
                 });
                 const data = await res.json().catch(() => null);
-                if (!res.ok || !data || !data.access_token) {
+                if (!res.ok || !data || !(data.access_token || data.remember_session)) {
                     showError("mfaError", failureText(res, data));
                     return;
                 }

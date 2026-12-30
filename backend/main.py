@@ -19,11 +19,12 @@ from database import Base, engine, ensure_sqlite_columns, get_db, SessionLocal, 
 from admin_setup import ensure_admin_account
 from department_labs import seed_department_laboratories
 from yuga_seed import seed_yuga_if_missing
+from yuga_register_setup import ensure_registration_setup
 import auth
 import audit_log
 import login_guard
 import models
-from routers import admin_auth, departments, staff, events, principal, grievances, notices, applications, gallery, college_info, scrolling_notifications, department_auth, department_users, campus_life, clubs, department_content, first_year, staff_portal, yuga
+from routers import admin_auth, departments, staff, events, principal, grievances, notices, applications, gallery, college_info, scrolling_notifications, department_auth, department_users, campus_life, clubs, department_content, first_year, staff_portal, yuga, yuga_register, yuga_coordinator
 
 Base.metadata.create_all(bind=engine)
 ensure_sqlite_columns()
@@ -32,6 +33,7 @@ seed_scrolling_notifications_if_empty()
 seed_campus_pages_if_missing()
 seed_first_year_if_missing()
 seed_yuga_if_missing()
+ensure_registration_setup()
 _lab_db = SessionLocal()
 try:
     seed_department_laboratories(_lab_db)
@@ -50,7 +52,7 @@ app.add_middleware(
     ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Yuga-Access-Token"],
 )
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
@@ -149,6 +151,8 @@ app.include_router(clubs.router)
 app.include_router(department_content.router)
 app.include_router(first_year.router)
 app.include_router(yuga.router)
+app.include_router(yuga_register.router)
+app.include_router(yuga_coordinator.router)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.join(os.path.dirname(BASE_DIR), "frontend")

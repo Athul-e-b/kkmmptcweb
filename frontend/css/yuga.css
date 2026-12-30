@@ -190,6 +190,50 @@ a.yuga-dept h3, a.yuga-sponsor strong { color: #fff; }
 .yuga-dialog p { color: var(--yuga-muted); line-height: 1.65; }
 .yuga-dialog strong { color: #fff; }
 .yuga-lightbox img { width: 100%; max-height: min(70vh, 640px); object-fit: contain; border-radius: 12px; margin-bottom: 0.6rem; }
+.yuga-spot { padding: 0.4rem 0 0.2rem; }
+.yuga-spot-card {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: 22px;
+    border: 1px solid rgba(0, 217, 255, 0.45);
+    background:
+        linear-gradient(135deg, rgba(101, 72, 220, 0.38), rgba(8, 11, 26, 0.92) 48%, rgba(0, 217, 255, 0.16));
+    box-shadow: 0 0 28px rgba(0, 217, 255, 0.18), 0 0 48px rgba(101, 72, 220, 0.22);
+    animation: yugaSpotGlow 2.8s ease-in-out infinite;
+}
+.yuga-spot-icon {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    color: #041018;
+    background: linear-gradient(180deg, var(--yuga-cyan), #7af0ff);
+    font-size: 1.7rem;
+    box-shadow: 0 0 18px rgba(0, 217, 255, 0.45);
+}
+.yuga-spot-card h2 {
+    margin: 0.15rem 0 0.35rem;
+    font-family: Orbitron, sans-serif;
+    letter-spacing: 0.08em;
+    font-size: clamp(1.05rem, 2.6vw, 1.45rem);
+}
+.yuga-spot-time {
+    margin: 0;
+    font-family: Rajdhani, sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.8rem, 5vw, 2.8rem);
+    letter-spacing: 0.04em;
+    color: var(--yuga-cyan);
+    line-height: 1.1;
+}
+@keyframes yugaSpotGlow {
+    0%, 100% { box-shadow: 0 0 22px rgba(0, 217, 255, 0.16), 0 0 36px rgba(101, 72, 220, 0.18); }
+    50% { box-shadow: 0 0 34px rgba(0, 217, 255, 0.38), 0 0 58px rgba(101, 72, 220, 0.34); }
+}
 .yuga-status { width: min(1120px, calc(100% - 2rem)); margin: 1rem auto; padding: 1rem; border-radius: 16px; background: #10162B; }
 .yuga-empty { color: var(--yuga-muted); }
 .reveal { opacity: 1; transform: none; }
@@ -205,6 +249,8 @@ a.yuga-dept h3, a.yuga-sponsor strong { color: #fff; }
         max-height: 8.6rem;
         margin-bottom: 1rem;
     }
+    .yuga-spot-card { align-items: flex-start; padding: 1rem; }
+    .yuga-spot-icon { width: 52px; height: 52px; font-size: 1.35rem; }
 }
 @media (min-width: 760px) {
     .yuga-nav-links { display: flex; }
@@ -225,5 +271,5 @@ a.yuga-dept h3, a.yuga-sponsor strong { color: #fff; }
 }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .yuga-hero h1, .reveal { animation: none; transition: none; opacity: 1; transform: none; }
+    .yuga-hero h1, .reveal, .yuga-spot-card { animation: none; transition: none; opacity: 1; transform: none; }
 }

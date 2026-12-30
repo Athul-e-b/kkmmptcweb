@@ -4,13 +4,15 @@ import re
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from sqlalchemy.orm import Session, joinedload
 
 import auth
+import login_guard
 import models
 from database import get_db
 from file_storage import DOC_EXT, IMAGE_EXT, VIDEO_EXT, delete_local_file, save_upload
+from .yuga_coordinator import _clean_reason, _confirm_identity, _detail, _is_verified_paid, _reg_query, delete_registration_record
 from yuga_seed import DEFAULT_SECTIONS
 
 router = APIRouter(tags=["yuga"])
@@ -35,8 +37,13 @@ SETTINGS_TEXT = {
     "principal_name": 160, "principal_designation": 200, "address": 500, "maps_url": 400,
     "maps_embed": 500, "phone": 40, "whatsapp": 40, "website_url": 300, "youtube_url": 300,
     "facebook_url": 300, "instagram_url": 300, "footer_text": 500, "copyright_text": 240,
+    "payment_account_info": 1000,
+    "spot_registration_start": 20, "spot_registration_end": 20,
 }
-SETTINGS_FLAGS = ("countdown_visible", "invitation_visible")
+SETTINGS_FLAGS = (
+    "countdown_visible", "invitation_visible", "allow_multi_event", "registration_open",
+    "screenshot_required", "spot_registration_visible",
+)
 SETTINGS_COLORS = ("accent_purple", "accent_cyan", "bg_color")
 SETTINGS_FILES = {
     "og_image": ("og_image_url", IMAGE_EXT, IMAGE_LIMIT),
@@ -48,6 +55,7 @@ SETTINGS_FILES = {
     "invitation_pdf": ("invitation_pdf_url", DOC_EXT, PDF_LIMIT),
     "appearance_bg": ("appearance_bg_url", IMAGE_EXT, IMAGE_LIMIT),
     "banner": ("banner_url", IMAGE_EXT, IMAGE_LIMIT),
+    "payment_qr": ("payment_qr_url", IMAGE_EXT, IMAGE_LIMIT),
 }
 
 
@@ -97,6 +105,19 @@ def _phone(value: Optional[str]) -> Optional[str]:
     if text and not PHONE_RE.match(text):
         raise HTTPException(status_code=400, detail="Enter a valid phone number")
     return text
+
+
+def _clock(value: Optional[str]) -> Optional[str]:
+    text = _clean(value, 20)
+    if not text:
+        return None
+    match = re.match(r"^(\d{1,2}):(\d{2})(?::\d{2})?$", text)
+    if not match:
+        raise HTTPException(status_code=400, detail="Enter spot registration time as HH:MM")
+    hour, minute = int(match.group(1)), int(match.group(2))
+    if hour > 23 or minute > 59:
+        raise HTTPException(status_code=400, detail="Enter a valid spot registration time")
+    return f"{hour:02d}:{minute:02d}"
 
 
 def _hex(value: Optional[str], fallback: str) -> str:
@@ -160,6 +181,8 @@ def _event_out(row: models.YugaEvent) -> dict:
         "contact_info": row.contact_info, "image_url": row.image_url,
         "display_order": row.display_order or 0, "is_active": row.is_active or 0,
         "is_published": row.is_published or 0,
+        "school_fee": row.school_fee, "college_fee": row.college_fee,
+        "registration_open": 1 if row.registration_open is None else int(row.registration_open),
     }
 
 
@@ -422,6 +445,14 @@ async def update_settings(
     remove_invitation_pdf: Optional[str] = Form(None),
     remove_appearance_bg: Optional[str] = Form(None),
     remove_banner: Optional[str] = Form(None),
+    remove_payment_qr: Optional[str] = Form(None),
+    allow_multi_event: Optional[str] = Form(None),
+    registration_open: Optional[str] = Form(None),
+    screenshot_required: Optional[str] = Form(None),
+    payment_account_info: Optional[str] = Form(None),
+    spot_registration_visible: Optional[str] = Form(None),
+    spot_registration_start: Optional[str] = Form(None),
+    spot_registration_end: Optional[str] = Form(None),
     og_image: Optional[UploadFile] = File(None),
     logo: Optional[UploadFile] = File(None),
     hero_bg: Optional[UploadFile] = File(None),
@@ -431,6 +462,7 @@ async def update_settings(
     invitation_pdf: Optional[UploadFile] = File(None),
     appearance_bg: Optional[UploadFile] = File(None),
     banner: Optional[UploadFile] = File(None),
+    payment_qr: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
     _=Depends(auth.require_admin),
 ):
@@ -452,6 +484,8 @@ async def update_settings(
             if embed and not (embed.startswith("https://www.google.com/maps") or embed.startswith("https://maps.google.com")):
                 raise HTTPException(status_code=400, detail="Maps embed must be a Google Maps URL")
             row.maps_embed = embed
+        elif field in ("spot_registration_start", "spot_registration_end"):
+            setattr(row, field, _clock(values[field]))
         else:
             setattr(row, field, _clean(values[field], limit))
     for field in SETTINGS_FLAGS:
@@ -471,12 +505,13 @@ async def update_settings(
     uploads = {
         "og_image": og_image, "logo": logo, "hero_bg": hero_bg, "hero_main": hero_main,
         "hero_video": hero_video, "about_image": about_image, "invitation_pdf": invitation_pdf,
-        "appearance_bg": appearance_bg, "banner": banner,
+        "appearance_bg": appearance_bg, "banner": banner, "payment_qr": payment_qr,
     }
     removals = {
         "og_image": remove_og_image, "logo": remove_logo, "hero_bg": remove_hero_bg,
         "hero_main": remove_hero_main, "hero_video": remove_hero_video, "about_image": remove_about_image,
         "invitation_pdf": remove_invitation_pdf, "appearance_bg": remove_appearance_bg, "banner": remove_banner,
+        "payment_qr": remove_payment_qr,
     }
     for key, (column, allowed, limit) in SETTINGS_FILES.items():
         if _flag(removals[key]):
@@ -572,6 +607,22 @@ async def _apply_event(row, values, image):
         row.is_published = _flag(values["is_published"])
     if values.get("is_active") is not None:
         row.is_active = _flag(values["is_active"], 1)
+    if values.get("registration_open") is not None:
+        row.registration_open = _flag(values["registration_open"], 1)
+    for fee_field in ("school_fee", "college_fee"):
+        if values.get(fee_field) is None:
+            continue
+        raw = str(values.get(fee_field)).strip()
+        if raw == "":
+            setattr(row, fee_field, None)
+            continue
+        try:
+            amount = int(raw)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="Event fees must be whole rupee amounts")
+        if amount < 0 or amount > 100000:
+            raise HTTPException(status_code=400, detail="Event fees must be between 0 and 100000")
+        setattr(row, fee_field, amount)
     if _flag(values.get("remove_image")):
         delete_local_file(row.image_url)
         row.image_url = None
@@ -591,7 +642,9 @@ async def create_event(
     eligibility: Optional[str] = Form(None), team_size: Optional[str] = Form(None),
     registration_url: Optional[str] = Form(None), contact_info: Optional[str] = Form(None),
     display_order: Optional[str] = Form(None), is_published: Optional[str] = Form("0"),
-    is_active: Optional[str] = Form("1"), image: Optional[UploadFile] = File(None),
+    is_active: Optional[str] = Form("1"), registration_open: Optional[str] = Form("1"),
+    school_fee: Optional[str] = Form(None), college_fee: Optional[str] = Form(None),
+    image: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db), _=Depends(auth.require_admin),
 ):
     row = models.YugaEvent(title=_require_title(title), created_at=_now(), is_active=1, is_published=0)
@@ -611,7 +664,9 @@ async def update_event(
     eligibility: Optional[str] = Form(None), team_size: Optional[str] = Form(None),
     registration_url: Optional[str] = Form(None), contact_info: Optional[str] = Form(None),
     display_order: Optional[str] = Form(None), is_published: Optional[str] = Form(None),
-    is_active: Optional[str] = Form(None), remove_image: Optional[str] = Form(None),
+    is_active: Optional[str] = Form(None), registration_open: Optional[str] = Form(None),
+    school_fee: Optional[str] = Form(None), college_fee: Optional[str] = Form(None),
+    remove_image: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None), db: Session = Depends(get_db), _=Depends(auth.require_admin),
 ):
     row = _get(db, models.YugaEvent, item_id)
@@ -997,6 +1052,43 @@ def delete_gallery(item_id: int, db: Session = Depends(get_db), _=Depends(auth.r
     db.delete(row)
     db.commit()
     return {"ok": True}
+
+
+@router.get("/api/admin/yuga/registrations")
+def admin_registrations(db: Session = Depends(get_db), _=Depends(auth.require_admin)):
+    rows = (
+        db.query(models.YugaRegistration)
+        .options(joinedload(models.YugaRegistration.events), joinedload(models.YugaRegistration.payment))
+        .order_by(models.YugaRegistration.created_at.desc(), models.YugaRegistration.id.desc())
+        .all()
+    )
+    return [{
+        **_detail(row),
+        "verified_paid": _is_verified_paid(row),
+    } for row in rows]
+
+
+@router.post("/api/admin/yuga/registrations/{reg_id}/delete")
+@router.delete("/api/admin/yuga/registrations/{reg_id}")
+def admin_delete_registration(
+    reg_id: int,
+    request: Request,
+    reason: str = Form(...),
+    confirm_public_id: str = Form(...),
+    confirm_name: str = Form(...),
+    db: Session = Depends(get_db),
+    _=Depends(auth.require_admin),
+):
+    row = _reg_query(db).filter(models.YugaRegistration.id == reg_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Registration not found")
+    if not _is_verified_paid(row):
+        raise HTTPException(status_code=400, detail="Use the coordinator dashboard to delete registrations that are not verified paid records")
+    _confirm_identity(row, confirm_public_id, confirm_name)
+    public_id = delete_registration_record(
+        db, row, "admin", login_guard.client_ip(request), _clean_reason(reason), allow_verified_paid=True
+    )
+    return {"ok": True, "public_id": public_id}
 
 
 @router.post("/api/admin/yuga/reorder/{kind}")

@@ -1,6 +1,7 @@
 let yugaAdmin = null;
 let yugaTab = "dashboard";
 let yugaEdit = { kind: "", id: 0 };
+let yugaRegs = [];
 
 function yugaEsc(value) {
     return typeof escapeHTML === "function" ? escapeHTML(value || "") : String(value || "");
@@ -26,29 +27,34 @@ function paintYugaAdmin() {
     const panel = document.getElementById("yugaAdmin");
     if (!panel || !yugaAdmin) return;
     const tabs = [
-        ["dashboard", "Dashboard"], ["general", "General Settings"], ["hero", "Hero"], ["about", "About"],
+        ["dashboard", "Dashboard"], ["general", "General Settings"], ["hero", "Hero"], ["spot", "Spot Registration"], ["about", "About"],
         ["events", "Events"], ["schedule", "Schedule"], ["programme", "Inauguration"], ["departments", "Departments"],
         ["sponsors", "Sponsors"], ["coordinators", "Coordinators"], ["gallery", "Gallery"],
         ["invitation", "Invitation"], ["contact", "Contact"], ["appearance", "Appearance"],
+        ["registrations", "Registrations"],
     ];
     panel.innerHTML = '<div class="yuga-admin-shell"><div class="yuga-admin-head"><div><p class="yuga-admin-kicker">Technical fest CMS</p><h2>YUGA Management</h2><p class="text-xs text-slate-500">Manage the public YUGA’27 page without editing source files.</p></div><div class="yuga-admin-actions"><a class="yuga-admin-quiet" href="yuga.html" target="_blank" rel="noopener">Preview Website</a></div></div><div class="yuga-admin-tabs" role="tablist">' +
         tabs.map(function (tab) { return '<button type="button" role="tab" data-yuga-tab="' + tab[0] + '" aria-selected="' + (yugaTab === tab[0] ? "true" : "false") + '">' + tab[1] + "</button>"; }).join("") +
         '</div><div id="yugaPane"></div></div>';
     panel.querySelectorAll("[data-yuga-tab]").forEach(function (button) {
-        button.addEventListener("click", function () {
+        button.addEventListener("click", async function () {
             yugaTab = button.getAttribute("data-yuga-tab");
             yugaEdit = { kind: "", id: 0 };
+            if (yugaTab === "registrations") {
+                try { yugaRegs = await apiCall("/api/admin/yuga/registrations"); }
+                catch (err) { yugaRegs = []; if (typeof toast === "function") toast(err.message, false); }
+            }
             paintYugaAdmin();
         });
     });
     const pane = document.getElementById("yugaPane");
     const painters = {
-        dashboard: yugaDashboardPane, general: yugaGeneralPane, hero: yugaHeroPane, about: yugaAboutPane,
+        dashboard: yugaDashboardPane, general: yugaGeneralPane, hero: yugaHeroPane, spot: yugaSpotPane, about: yugaAboutPane,
         events: function () { return yugaListPane("events"); }, schedule: function () { return yugaListPane("schedule"); },
         programme: function () { return yugaListPane("programme"); }, departments: function () { return yugaListPane("departments"); },
         sponsors: function () { return yugaListPane("sponsors"); }, coordinators: function () { return yugaListPane("coordinators"); },
         gallery: function () { return yugaListPane("gallery"); }, invitation: yugaInvitationPane, contact: yugaContactPane,
-        appearance: yugaAppearancePane,
+        appearance: yugaAppearancePane, registrations: yugaRegistrationsPane,
     };
     pane.innerHTML = (painters[yugaTab] || yugaDashboardPane)();
     bindYugaPane(pane);
@@ -93,6 +99,7 @@ function yugaSettingsForm(fields, extra) {
         if (field[2] === "area") return yugaArea(field[0], field[1], s[field[0]]);
         if (field[2] === "file") return yugaFile(field[0], field[1], s[field[3]]);
         if (field[2] === "check") return '<label><input type="checkbox" name="' + field[0] + '" value="1"' + (Number(s[field[0]]) === 1 ? " checked" : "") + "> " + field[1] + "</label>";
+        if (field[2] === "time") return yugaField(field[0], field[1], s[field[0]], 'type="time"');
         return yugaField(field[0], field[1], s[field[0]]);
     }).join("") + (extra || "") + '<div class="yuga-admin-actions"><button class="yuga-admin-save" type="submit">Save</button></div></form>';
 }
@@ -117,7 +124,20 @@ function yugaHeroPane() {
         ["schedule_label", "Schedule button label"], ["schedule_url", "Schedule button URL"],
         ["register_label", "Register button label"], ["register_url", "Registration URL"],
         ["home_label", "College website button label"],
-    ], '<label><input type="checkbox" name="remove_hero_bg" value="1"> Remove background image</label><label><input type="checkbox" name="remove_hero_video" value="1"> Remove background video</label>');
+        ["allow_multi_event", "Allow multiple-event registration", "check"],
+        ["registration_open", "Open online registration", "check"],
+        ["screenshot_required", "Require payment screenshot", "check"],
+        ["payment_account_info", "Official payment account information", "area"],
+        ["payment_qr", "Official payment QR code", "file", "payment_qr_url"],
+    ], '<label><input type="checkbox" name="remove_hero_bg" value="1"> Remove background image</label><label><input type="checkbox" name="remove_hero_video" value="1"> Remove background video</label><label><input type="checkbox" name="remove_payment_qr" value="1"> Remove payment QR</label>');
+}
+function yugaSpotPane() {
+    return '<div class="yuga-admin-card"><h3>Spot Registration Time</h3><p class="text-xs text-slate-500">Show or hide the public spot registration time, and change the start and end times without editing source files.</p></div>' +
+        yugaSettingsForm([
+            ["spot_registration_visible", "Show spot registration time on the YUGA'27 page", "check"],
+            ["spot_registration_start", "Starting time", "time"],
+            ["spot_registration_end", "Ending time", "time"],
+        ]);
 }
 function yugaAboutPane() {
     return yugaSettingsForm([
@@ -173,8 +193,15 @@ function yugaCollection(kind, rows, formFn) {
 
 function yugaItemCard(kind, row) {
     const title = row.title || row.name || "Item";
+    const eventMeta = kind === "events"
+        ? " · School " + (row.school_fee == null ? "TBA" : (Number(row.school_fee) === 0 ? "FREE" : ("Rs. " + row.school_fee))) +
+          " · College " + (row.college_fee == null ? "TBA" : (Number(row.college_fee) === 0 ? "FREE" : ("Rs. " + row.college_fee))) +
+          " · " + ((Number(row.school_fee) === 0 && Number(row.college_fee) === 0) ? "FREE" : "PAID") +
+          " · " + (Number(row.is_active) === 1 ? "Active" : "Inactive") +
+          " · " + (Number(row.registration_open) === 1 ? "Registration open" : "Registration closed")
+        : "";
     return '<div class="yuga-admin-card yuga-admin-item"><div><strong>' + yugaEsc(title) + "</strong> " + yugaBadge(row.is_published) +
-        '<p class="text-xs text-slate-500">Order ' + (row.display_order || 0) + (row.venue ? " · " + yugaEsc(row.venue) : "") + "</p></div>" +
+        '<p class="text-xs text-slate-500">Order ' + (row.display_order || 0) + (row.venue ? " · " + yugaEsc(row.venue) : "") + eventMeta + "</p></div>" +
         '<div class="yuga-admin-actions"><button type="button" class="yuga-admin-quiet" data-yuga-edit="' + kind + '" data-id="' + row.id + '">Edit</button>' +
         '<button type="button" class="yuga-admin-quiet" data-yuga-move="' + kind + '" data-id="' + row.id + '" data-dir="-1">Up</button>' +
         '<button type="button" class="yuga-admin-quiet" data-yuga-move="' + kind + '" data-id="' + row.id + '" data-dir="1">Down</button>' +
@@ -189,7 +216,12 @@ function yugaEventForm(row) {
         yugaField("venue", "Venue", row.venue) + yugaArea("participation", "Participation", row.participation) + yugaArea("rules", "Rules", row.rules) +
         yugaField("eligibility", "Eligibility", row.eligibility) + yugaField("team_size", "Team size", row.team_size) +
         yugaField("registration_url", "Registration URL", row.registration_url) + yugaField("contact_info", "Contact", row.contact_info) +
+        yugaField("school_fee", "School fee (Rs., 0 = free)", row.school_fee == null ? "" : row.school_fee) +
+        yugaField("college_fee", "College fee (Rs., 0 = free)", row.college_fee == null ? "" : row.college_fee) +
+        '<p class="text-xs text-slate-500">Set both fees to 0 to mark the event as free. Any fee above 0 marks it as paid.</p>' +
+        yugaSelect("registration_open", "Registration availability", row.registration_open == null ? 1 : row.registration_open, [["1", "Open"], ["0", "Closed"]]) +
         yugaField("display_order", "Display order", row.display_order || 0) + yugaSelect("is_published", "Publication", row.is_published || 0, [["0", "Draft"], ["1", "Published"]]) +
+        yugaSelect("is_active", "Event status", row.is_active == null ? 1 : row.is_active, [["1", "Active"], ["0", "Inactive"]]) +
         yugaFile("image", "Event image", row.image_url);
 }
 function yugaScheduleForm(row) {
@@ -241,6 +273,21 @@ function yugaHighlightForm(row) {
         yugaSelect("is_published", "Publication", row.is_published == null ? 1 : row.is_published, [["0", "Draft"], ["1", "Published"]]);
 }
 
+function yugaRegistrationsPane() {
+    const rows = yugaRegs || [];
+    const verified = rows.filter(function (row) { return row.verified_paid; });
+    return '<div class="yuga-admin-card"><h3>Verified paid registrations</h3><p class="text-xs text-slate-500">Coordinators cannot delete verified paid registrations. Use this administrator action only for exceptional cases. Type the registration ID and student name, then confirm.</p></div>' +
+        (verified.length ? verified.map(function (row) {
+            return '<form class="yuga-admin-card yuga-admin-grid" data-yuga-admin-delete="' + row.id + '">' +
+                "<p><strong>" + yugaEsc(row.public_id) + "</strong> · " + yugaEsc(row.student_name) + " · Rs. " + yugaEsc(row.total_fee) + " · " + yugaEsc(row.payment_status) + "</p>" +
+                yugaField("reason", "Deletion reason", "") +
+                yugaField("confirm_public_id", "Type registration ID", "") +
+                yugaField("confirm_name", "Type student name", "") +
+                '<label><input type="checkbox" name="confirm_final" value="1" required> I confirm this verified paid registration should be permanently deleted.</label>' +
+                '<div class="yuga-admin-actions"><button class="yuga-admin-save" type="submit">Delete verified paid registration</button></div></form>';
+        }).join("") : '<div class="yuga-admin-card"><p class="text-xs text-slate-500">No verified paid registrations need administrator deletion.</p></div>');
+}
+
 function bindYugaPane(pane) {
     pane.querySelectorAll("[data-yuga-jump]").forEach(function (button) {
         button.addEventListener("click", function () { yugaTab = button.getAttribute("data-yuga-jump"); paintYugaAdmin(); });
@@ -272,6 +319,27 @@ function bindYugaPane(pane) {
             yugaMoveItem(button.getAttribute("data-yuga-move"), Number(button.getAttribute("data-id")), Number(button.getAttribute("data-dir")));
         });
     });
+    pane.querySelectorAll("form[data-yuga-admin-delete]").forEach(function (form) {
+        form.addEventListener("submit", function (event) { event.preventDefault(); yugaAdminDeleteRegistration(form); });
+    });
+}
+
+async function yugaAdminDeleteRegistration(form) {
+    const id = form.getAttribute("data-yuga-admin-delete");
+    const fd = new FormData(form);
+    if (!fd.get("confirm_final")) {
+        if (typeof toast === "function") toast("Confirm the deletion before continuing", false);
+        return;
+    }
+    if (!confirm("Permanently delete verified paid registration " + (fd.get("confirm_public_id") || "") + "?")) return;
+    try {
+        await apiCall("/api/admin/yuga/registrations/" + id + "/delete", { method: "POST", body: fd });
+        yugaRegs = await apiCall("/api/admin/yuga/registrations");
+        paintYugaAdmin();
+        if (typeof toast === "function") toast("Verified paid registration deleted");
+    } catch (err) {
+        if (typeof toast === "function") toast(err.message, false);
+    }
 }
 
 async function yugaReload(message) {

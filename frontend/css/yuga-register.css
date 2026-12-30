@@ -1,0 +1,91 @@
+:root {
+    --reg-orange: #FF3B14;
+    --reg-white: #FFFFFF;
+    --reg-purple: #26155C;
+    --reg-cream: #FFF1ED;
+    --reg-violet: #5623DC;
+    --reg-mid: #6548DC;
+    --reg-soft: #847EFC;
+}
+.yuga-reg-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+    background: var(--reg-orange); color: #fff; border: 0; border-radius: 999px;
+    padding: 0.8rem 1.2rem; font-weight: 800; letter-spacing: 0.04em; cursor: pointer;
+    box-shadow: 0 10px 24px rgba(255, 59, 20, 0.28); min-height: 44px;
+}
+.yuga-reg-btn:hover, .yuga-reg-btn:focus { transform: translateY(-1px); filter: brightness(1.05); }
+.yuga-reg-btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+    background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 999px; padding: 0.75rem 1.1rem; font-weight: 700; cursor: pointer; min-height: 44px;
+}
+.yuga-nav-register { margin-left: 0.4rem; }
+.yuga-reg-cta, .yuga-reg-tools {
+    margin-top: 1.4rem; padding: 1.3rem; border-radius: 22px;
+    background: linear-gradient(135deg, rgba(38,21,92,0.92), rgba(86,35,220,0.55));
+    border: 1px solid rgba(255,59,20,0.35);
+}
+.yuga-reg-cta h2, .yuga-reg-tools h2 { margin-bottom: 0.4rem; }
+.yuga-reg-overlay, .yuga-reg-popup {
+    position: fixed; inset: 0; z-index: 90; display: none;
+    background: rgba(8, 6, 22, 0.72); padding: 1rem; overflow: auto;
+}
+.yuga-reg-overlay.is-open, .yuga-reg-popup.is-open { display: grid; place-items: center; }
+.yuga-reg-popup-card, .yuga-reg-shell {
+    width: min(980px, 100%); background: #140e2e; color: #fff;
+    border: 1px solid rgba(132,126,252,0.28); border-radius: 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.4); position: relative;
+}
+.yuga-reg-popup-card { width: min(460px, 100%); padding: 1.6rem 1.3rem 1.4rem; text-align: center; animation: yugaRegIn 0.28s ease; }
+.yuga-reg-shell { padding: 1.1rem; max-height: calc(100vh - 2rem); overflow: auto; animation: yugaRegIn 0.28s ease; }
+.yuga-reg-close {
+    position: absolute; top: 0.7rem; right: 0.7rem; width: 40px; height: 40px;
+    border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #fff; cursor: pointer;
+}
+.yuga-reg-popup-card h2 { font-family: Orbitron, sans-serif; font-size: clamp(1.2rem, 4vw, 1.6rem); margin: 0.4rem 0; }
+.yuga-reg-popup-card .tag { color: var(--reg-soft); letter-spacing: 0.16em; font-weight: 700; }
+.yuga-reg-steps { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.6rem 0 1rem; }
+.yuga-reg-steps span { border-radius: 999px; padding: 0.3rem 0.7rem; background: rgba(255,255,255,0.06); font-size: 0.78rem; }
+.yuga-reg-steps span.is-on { background: var(--reg-orange); }
+.yuga-reg-grid { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: stretch; }
+.yuga-reg-card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(132,126,252,0.25);
+    border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; min-height: 480px; height: 100%;
+}
+.yuga-reg-card.is-selected { outline: 2px solid var(--reg-orange); }
+.yuga-reg-card.is-free { border-color: rgba(74, 222, 128, 0.55); background: linear-gradient(180deg, rgba(20,83,45,0.28), rgba(255,255,255,0.04)); }
+.yuga-reg-card img { width: 100%; height: 120px; object-fit: cover; }
+.yuga-reg-card .body { padding: 0.85rem; display: flex; flex-direction: column; gap: 0.4rem; flex: 1; }
+.yuga-reg-card .body .yuga-reg-btn { margin-top: auto; }
+.yuga-reg-badge { display: inline-flex; width: fit-content; border-radius: 999px; padding: 0.15rem 0.55rem; font-size: 0.72rem; font-weight: 800; }
+.yuga-reg-badge.free { background: #14532d; color: #bbf7d0; }
+.yuga-reg-badge.paid { background: #7c2d12; color: #ffedd5; }
+.yuga-reg-badge.wait { background: #3f3f46; color: #e4e4e7; }
+.yuga-reg-form { display: grid; gap: 0.75rem; }
+.yuga-reg-form label { display: grid; gap: 0.3rem; font-size: 0.9rem; }
+.yuga-reg-form input, .yuga-reg-form select, .yuga-coord-form input, .yuga-coord-form select {
+    width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16);
+    background: #0d0920; color: #fff; padding: 0.75rem 0.8rem; min-height: 44px;
+}
+.yuga-reg-error { color: #fecaca; font-size: 0.8rem; min-height: 1rem; }
+.yuga-reg-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.yuga-reg-review, .yuga-reg-pay, .yuga-reg-done { display: grid; gap: 0.7rem; }
+.yuga-reg-extra { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.yuga-reg-extra p { width: 100%; margin: 0.2rem 0 0; }
+.yuga-reg-qr { width: min(280px, 100%); background: #fff; padding: 0.7rem; border-radius: 16px; }
+.yuga-reg-qr img { width: 100%; height: auto; display: block; }
+.yuga-reg-status, .yuga-reg-empty { padding: 1rem; border-radius: 16px; background: rgba(255,255,255,0.05); }
+.yuga-reg-loading { display: flex; align-items: center; gap: 0.6rem; }
+.yuga-reg-spin { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.2); border-top-color: var(--reg-orange); border-radius: 50%; animation: yugaSpin 0.7s linear infinite; }
+body.yuga-reg-lock { overflow: hidden; }
+@keyframes yugaRegIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes yugaSpin { to { transform: rotate(360deg); } }
+@media (min-width: 760px) and (max-width: 1099px) {
+    .yuga-reg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 759px) {
+    .yuga-nav-register { display: none; }
+    .yuga-reg-shell, .yuga-reg-popup-card { border-radius: 18px; }
+    .yuga-hero-actions .yuga-reg-btn, .yuga-reg-cta .yuga-reg-btn { width: 100%; }
+    .yuga-reg-grid { grid-template-columns: 1fr; }
+}

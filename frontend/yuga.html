@@ -17,7 +17,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/yuga.css?v=9">
+    <link rel="stylesheet" href="css/yuga.css?v=11">
+    <link rel="stylesheet" href="css/yuga-register.css?v=5">
 </head>
 <body class="yuga-body">
     <a class="yuga-skip" href="#main">Skip to content</a>
@@ -41,6 +42,7 @@
                 <a href="#campus">Campus</a>
                 <a href="#contact">Contact</a>
                 <a href="index.html">College</a>
+                <button type="button" class="yuga-reg-btn yuga-nav-register" data-yuga-register><i class="fa-solid fa-ticket"></i> REGISTER NOW</button>
             </nav>
             <button type="button" class="yuga-menu-btn" id="yugaMenuBtn" aria-expanded="false" aria-controls="yugaMobileNav" aria-label="Open menu">
                 <i class="fa-solid fa-bars"></i>
@@ -53,6 +55,7 @@
             <a href="#campus">Campus</a>
             <a href="#contact">Contact</a>
             <a href="index.html">College website</a>
+            <button type="button" class="yuga-reg-btn" data-yuga-register><i class="fa-solid fa-ticket"></i> REGISTER NOW</button>
         </nav>
     </header>
 
@@ -79,6 +82,19 @@
             </div>
         </section>
 
+        <section class="yuga-spot" id="spotRegistration" data-section="spotRegistration" hidden>
+            <div class="yuga-wrap">
+                <div class="yuga-spot-card">
+                    <div class="yuga-spot-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></div>
+                    <div>
+                        <p class="yuga-kicker">On-campus desk</p>
+                        <h2>SPOT REGISTRATION TIME</h2>
+                        <p class="yuga-spot-time" id="spotRegistrationTime"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section class="yuga-section" id="about" data-section="about">
             <div class="yuga-wrap yuga-about">
                 <div>
@@ -95,6 +111,9 @@
             <div class="yuga-wrap">
                 <p class="yuga-kicker">Compete. Build. Present.</p>
                 <h2>Technical Events</h2>
+                <div class="yuga-hero-actions" style="margin-bottom:1rem">
+                    <button type="button" class="yuga-reg-btn" data-yuga-register><i class="fa-solid fa-ticket"></i> REGISTER NOW</button>
+                </div>
                 <div class="yuga-event-grid" id="eventGrid"></div>
             </div>
         </section>
@@ -157,6 +176,24 @@
             </div>
         </section>
 
+        <section class="yuga-section" id="register" data-section="register">
+            <div class="yuga-wrap">
+                <div class="yuga-reg-cta">
+                    <p class="yuga-kicker">Join the fest</p>
+                    <h2>READY TO BE PART OF YUGA'27?</h2>
+                    <p>Register for your favourite events and experience technology, creativity and innovation.</p>
+                    <div class="yuga-hero-actions">
+                        <button type="button" class="yuga-reg-btn" data-yuga-register><i class="fa-solid fa-ticket"></i> REGISTER NOW</button>
+                    </div>
+                </div>
+                <div class="yuga-reg-tools">
+                    <h2>Coordinator access</h2>
+                    <p>YUGA coordinators can review registrations and verify payments.</p>
+                    <a class="yuga-reg-btn" href="yuga-coordinator.html"><i class="fa-solid fa-clipboard-list"></i> VIEW REGISTRATIONS</a>
+                </div>
+            </div>
+        </section>
+
         <section class="yuga-section" id="contact" data-section="contact">
             <div class="yuga-wrap yuga-contact">
                 <div>
@@ -182,6 +219,27 @@
         <p id="galleryDialogCap"></p>
     </dialog>
 
-    <script src="js/yuga.js?v=6"></script>
+    <div class="yuga-reg-popup" id="yugaRegPopup" role="dialog" aria-modal="true" aria-labelledby="yugaRegPopupTitle">
+        <div class="yuga-reg-popup-card">
+            <button type="button" class="yuga-reg-close" id="yugaRegPopupClose" aria-label="Close registration popup">&times;</button>
+            <img class="yuga-hero-logo" src="images/yuga/yuga.png" alt="YUGA'27" width="1974" height="797" style="margin:0 auto 0.8rem;max-width:220px;max-height:90px">
+            <h2 id="yugaRegPopupTitle">READY TO BE PART OF YUGA'27?</h2>
+            <p class="tag">WHERE SKILL MEETS TECHNOLOGY</p>
+            <p>Register for your favourite events and experience technology, creativity and innovation.</p>
+            <button type="button" class="yuga-reg-btn" id="yugaRegPopupGo"><i class="fa-solid fa-ticket"></i> REGISTER NOW</button>
+        </div>
+    </div>
+
+    <div class="yuga-reg-overlay" id="yugaRegOverlay" role="dialog" aria-modal="true" aria-labelledby="yugaRegTitle">
+        <div class="yuga-reg-shell">
+            <button type="button" class="yuga-reg-close" id="yugaRegClose" aria-label="Close registration">&times;</button>
+            <p class="yuga-kicker">YUGA'27 registration</p>
+            <h2 id="yugaRegTitle">Event registration</h2>
+            <div id="yugaRegBody"></div>
+        </div>
+    </div>
+
+    <script src="js/yuga.js?v=10"></script>
+    <script src="js/yuga-register.js?v=4"></script>
 </body>
 </html>

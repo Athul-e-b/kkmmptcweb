@@ -104,7 +104,7 @@ async function dmFetch(path, options) {
     const opts = options || {};
     const headers = Object.assign({}, opts.headers || {});
     if (dmToken()) headers.Authorization = 'Bearer ' + dmToken();
-    const res = await fetch(path, Object.assign({ cache: 'no-store' }, opts, { headers }));
+    const res = await fetch(path, Object.assign({ cache: 'no-store', credentials: 'same-origin' }, opts, { headers }));
     let data = null;
     try { data = await res.json(); } catch (err) { /* empty */ }
     if (res.status === 401) {

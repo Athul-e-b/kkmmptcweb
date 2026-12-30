@@ -190,6 +190,24 @@ EXTRA_COLUMNS = {
     "first_year_resources": {
         "original_name": "VARCHAR(255)",
     },
+    "yuga_events": {
+        "school_fee": "INTEGER",
+        "college_fee": "INTEGER",
+        "registration_open": "INTEGER DEFAULT 1",
+    },
+    "yuga_registrations": {
+        "is_test": "INTEGER DEFAULT 0",
+    },
+    "yuga_settings": {
+        "allow_multi_event": "INTEGER DEFAULT 1",
+        "registration_open": "INTEGER DEFAULT 1",
+        "payment_qr_url": "VARCHAR(255)",
+        "payment_account_info": "TEXT",
+        "screenshot_required": "INTEGER DEFAULT 0",
+        "spot_registration_visible": "INTEGER DEFAULT 1",
+        "spot_registration_start": "VARCHAR(20) DEFAULT '09:00'",
+        "spot_registration_end": "VARCHAR(20) DEFAULT '09:30'",
+    },
 }
 
 

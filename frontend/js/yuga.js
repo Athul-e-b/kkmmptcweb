@@ -115,6 +115,21 @@
         return '<p class="yuga-empty">' + esc(message) + "</p>";
     }
 
+    function renderSpotRegistration(settings) {
+        const section = document.getElementById("spotRegistration");
+        const timeNode = document.getElementById("spotRegistrationTime");
+        if (!section || !timeNode) return;
+        const visible = Number(settings.spot_registration_visible) === 1;
+        const range = formatRange(settings.spot_registration_start, settings.spot_registration_end);
+        if (!visible || !range) {
+            section.hidden = true;
+            timeNode.textContent = "";
+            return;
+        }
+        timeNode.textContent = range;
+        section.hidden = false;
+    }
+
     function renderHero(settings) {
         document.getElementById("navTitle").textContent = settings.fest_title || "YUGA'27";
         document.getElementById("navTag").textContent = settings.tagline || "";
@@ -140,8 +155,7 @@
         const schedule = safeUrl(settings.schedule_url, true) || "#schedule";
         actions.push('<a class="yuga-btn" href="' + esc(explore) + '">' + esc(settings.explore_label || "Explore Events") + "</a>");
         actions.push('<a class="yuga-btn-ghost" href="' + esc(schedule) + '">' + esc(settings.schedule_label || "View Schedule") + "</a>");
-        const register = safeUrl(settings.register_url);
-        if (register) actions.push('<a class="yuga-btn" href="' + esc(register) + '" target="_blank" rel="noopener noreferrer">' + esc(settings.register_label || "Register") + "</a>");
+        actions.push('<button type="button" class="yuga-reg-btn" data-yuga-register><i class="fa-solid fa-ticket"></i> REGISTER NOW</button>');
         actions.push('<a class="yuga-btn-ghost" href="index.html">' + esc(settings.home_label || "College Website") + "</a>");
         document.getElementById("heroActions").innerHTML = actions.join("");
         startCountdown(settings);
@@ -235,7 +249,7 @@
             const image = item.image_url
                 ? '<img src="' + esc(item.image_url) + '" alt="' + esc(item.title) + ' illustration" loading="lazy">'
                 : "";
-            return '<article class="yuga-card">' + image + '<div class="yuga-card-body"><p class="yuga-kicker">' + esc(item.category || "Event") + "</p><h3>" + esc(item.title) + "</h3><p>" + esc(item.short_description || "") + "</p><p>" + esc(eventMeta(item)) + '</p><button type="button" class="yuga-btn" data-event="' + item.id + '">View Details</button></div></article>';
+            return '<article class="yuga-card">' + image + '<div class="yuga-card-body"><p class="yuga-kicker">' + esc(item.category || "Event") + "</p><h3>" + esc(item.title) + "</h3><p>" + esc(item.short_description || "") + "</p><p>" + esc(eventMeta(item)) + '</p><div class="yuga-card-actions"><button type="button" class="yuga-btn" data-event="' + item.id + '">View Details</button><button type="button" class="yuga-reg-btn" data-yuga-register data-yuga-event="' + item.id + '">REGISTER NOW</button></div></div></article>';
         }).join("");
         grid.querySelectorAll("[data-event]").forEach(function (button) {
             button.addEventListener("click", function () { openEvent(Number(button.getAttribute("data-event"))); });
@@ -265,6 +279,7 @@
             detailRow("Team size", item.team_size) +
             (text(item.rules) ? "<h3>Rules and guidelines</h3>" + prose(item.rules) : "") +
             detailRow("Contact", item.contact_info) +
+            '<p><button type="button" class="yuga-reg-btn" data-yuga-register data-yuga-event="' + item.id + '">REGISTER NOW</button></p>' +
             (register ? '<p><a class="yuga-btn" href="' + esc(register) + '" target="_blank" rel="noopener noreferrer">Register</a></p>' : "");
         if (typeof dialog.showModal === "function") dialog.showModal();
     }
@@ -454,7 +469,7 @@
     }
 
     function reveal() {
-        document.querySelectorAll(".yuga-section, .yuga-hero").forEach(function (node) {
+        document.querySelectorAll(".yuga-section, .yuga-hero, .yuga-spot").forEach(function (node) {
             node.classList.add("reveal", "is-in");
         });
     }
@@ -495,7 +510,13 @@
             applyTheme(data.settings);
             applySeo(data.settings);
             applySections(data.settings);
+            const heroSection = document.getElementById("hero");
+            const spotSection = document.getElementById("spotRegistration");
+            if (heroSection && spotSection && heroSection.parentNode) {
+                heroSection.parentNode.insertBefore(spotSection, heroSection.nextSibling);
+            }
             renderHero(data.settings);
+            renderSpotRegistration(data.settings);
             renderAbout(data);
             renderEvents(data.events || []);
             const scheduleDate = document.getElementById("scheduleDate");
@@ -511,6 +532,9 @@
             renderFooter(data);
             hideEmptyOptional(data);
             reveal();
+            if (window.YugaRegister && typeof window.YugaRegister.refreshButtons === "function") {
+                window.YugaRegister.refreshButtons();
+            }
             if (location.hash) {
                 const target = document.querySelector(location.hash);
                 if (target) target.scrollIntoView();

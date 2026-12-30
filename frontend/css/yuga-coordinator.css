@@ -1,0 +1,26 @@
+body.yuga-coord-body { margin: 0; background: #120b28; color: #fff; font-family: Inter, sans-serif; }
+.yuga-coord-wrap { width: min(1180px, calc(100% - 1.5rem)); margin: 0 auto; padding: 1.2rem 0 2rem; }
+.yuga-coord-card { background: #1b1238; border: 1px solid rgba(132,126,252,0.25); border-radius: 20px; padding: 1rem; margin-bottom: 1rem; }
+.yuga-coord-login { width: min(420px, calc(100% - 1.5rem)); margin: 8vh auto; }
+.yuga-coord-form { display: grid; gap: 0.7rem; }
+.yuga-coord-form label { display: grid; gap: 0.3rem; }
+.yuga-coord-stats { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.yuga-coord-stat { background: #26155C; border-radius: 16px; padding: 0.8rem; }
+.yuga-coord-stat strong { display: block; font-size: 1.4rem; color: #FF3B14; }
+.yuga-coord-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.yuga-coord-tabs button, .yuga-coord-btn { border: 0; border-radius: 999px; padding: 0.65rem 0.95rem; cursor: pointer; font-weight: 700; }
+.yuga-coord-tabs button { background: #2a1d55; color: #fff; }
+.yuga-coord-tabs button.is-on, .yuga-coord-btn { background: #FF3B14; color: #fff; }
+.yuga-coord-btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,0.2); }
+.yuga-coord-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.yuga-coord-table th, .yuga-coord-table td { border-bottom: 1px solid rgba(255,255,255,0.08); padding: 0.55rem; text-align: left; vertical-align: top; }
+.yuga-coord-filters { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 0.8rem; }
+.yuga-coord-error { color: #fecaca; }
+.yuga-coord-muted { color: #c4bce8; }
+.yuga-coord-modal { position: fixed; inset: 0; background: rgba(8, 6, 20, 0.72); display: grid; place-items: center; padding: 1rem; z-index: 40; overflow: auto; }
+.yuga-coord-dialog { width: min(520px, 100%); margin: 0; max-height: calc(100vh - 2rem); overflow-y: auto; }
+@media (max-width: 760px) {
+    .yuga-coord-table, .yuga-coord-table thead, .yuga-coord-table tbody, .yuga-coord-table tr, .yuga-coord-table td { display: block; }
+    .yuga-coord-table thead { display: none; }
+    .yuga-coord-table tr { border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; margin-bottom: 0.7rem; padding: 0.4rem; }
+}
