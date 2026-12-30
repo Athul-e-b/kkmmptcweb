@@ -14,14 +14,38 @@ from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 import bcrypt
 
-SECRET_KEY = os.environ.get("JWT_SECRET", "dev-secret-change-me-in-production")
+_DEV_JWT_SECRET = "dev-secret-change-me-in-production"
 ALGORITHM = "HS256"
 DEPARTMENT_TOKEN_EXPIRE_MINUTES = 60 * 8
 ADMIN_TOKEN_EXPIRE_MINUTES = 120
 ADMIN_IDLE_SECONDS = 30 * 60
 _admin_seen = {}
 KKM_ENV = os.environ.get("KKM_ENV", "development").strip().lower()
-IS_PRODUCTION = KKM_ENV in ("production", "prod")
+IS_PRODUCTION = KKM_ENV in ("production", "prod") or (os.environ.get("RENDER") or "").strip().lower() in ("true", "1")
+
+
+def jwt_secret_from_env() -> str:
+    return (os.environ.get("JWT_SECRET") or "").strip()
+
+
+def jwt_configuration_ok() -> bool:
+    """Production must supply JWT_SECRET and must not use the development fallback."""
+    secret = jwt_secret_from_env()
+    if IS_PRODUCTION:
+        return bool(secret) and secret != _DEV_JWT_SECRET
+    return True
+
+
+def resolve_secret_key() -> str:
+    secret = jwt_secret_from_env()
+    if IS_PRODUCTION:
+        if not jwt_configuration_ok():
+            raise RuntimeError("JWT_SECRET must be set to a unique production value")
+        return secret
+    return secret or _DEV_JWT_SECRET
+
+
+SECRET_KEY = resolve_secret_key()
 
 # DEVELOPMENT ONLY — never used when KKM_ENV=production
 DEV_OTP = "1234"

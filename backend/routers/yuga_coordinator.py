@@ -1,4 +1,6 @@
 """Coordinator authentication, registration management, verification and exports."""
+import hashlib
+import hmac
 import os
 from datetime import datetime, timedelta
 from typing import Annotated, Optional
@@ -21,7 +23,35 @@ from yuga_register_setup import is_official_event, official_label
 router = APIRouter(tags=["yuga-coordinator"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/yuga/coordinator/login", auto_error=False)
 TOKEN_MINUTES = 60 * 8
+REQUIRED_COORDINATOR_USERNAME = "yuga2027"
 STATUSES = ("Payment Required", "Pending Verification", "Verified", "Rejected", "Free Registration")
+_session_version = {"tv": 1}
+
+
+class CoordinatorIdentity:
+    """Authenticated coordinator from environment credentials, not a database account."""
+
+    def __init__(self, username: str):
+        self.username = username
+        self.must_change_password = 0
+        self.id = 0
+        self.is_active = 1
+
+
+def _digest(value: str) -> bytes:
+    return hashlib.sha256((value or "").encode("utf-8")).digest()
+
+
+def _same(left: str, right: str) -> bool:
+    return hmac.compare_digest(_digest(left), _digest(right))
+
+
+def _emergency_credentials():
+    username = auth.normalize_username(os.environ.get("YUGA_COORDINATOR_USERNAME") or "")
+    password = os.environ.get("YUGA_COORDINATOR_PASSWORD") or ""
+    if username != REQUIRED_COORDINATOR_USERNAME or not password:
+        return None
+    return username, password
 
 
 def _empty_to_none(value):
@@ -43,17 +73,19 @@ def _audit(db: Session, event: str, actor: str, ip: str, detail: str = "") -> No
     db.add(models.YugaRegAuditLog(event=event, actor=actor, ip=ip, detail=(detail or "")[:400], created_at=_now()))
 
 
-def create_coord_token(user_id: int, token_version: int) -> str:
+def create_coord_token(token_version: int) -> str:
+    if not auth.jwt_configuration_ok():
+        raise HTTPException(status_code=503, detail="Coordinator login is unavailable")
     expire = datetime.utcnow() + timedelta(minutes=TOKEN_MINUTES)
     return jwt.encode(
-        {"sub": "yuga_coordinator", "uid": int(user_id), "tv": int(token_version), "exp": expire},
+        {"sub": "yuga_coordinator", "uid": 0, "tv": int(token_version), "exp": expire},
         auth.SECRET_KEY,
         algorithm=auth.ALGORITHM,
     )
 
 
 def require_coordinator(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    if not token:
+    if not token or not auth.jwt_configuration_ok() or not _emergency_credentials():
         raise HTTPException(status_code=401, detail="Coordinator login required")
     try:
         payload = jwt.decode(token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
@@ -61,10 +93,13 @@ def require_coordinator(token: str = Depends(oauth2_scheme), db: Session = Depen
         raise HTTPException(status_code=401, detail="Session expired, please log in again")
     if payload.get("sub") != "yuga_coordinator":
         raise HTTPException(status_code=401, detail="Coordinator login required")
-    user = db.query(models.YugaCoordinatorAccount).filter(models.YugaCoordinatorAccount.id == int(payload.get("uid") or 0)).first()
-    if not user or int(user.token_version or 0) != int(payload.get("tv") or 0) or int(user.is_active or 0) != 1:
+    try:
+        token_version = int(payload.get("tv"))
+    except (TypeError, ValueError):
         raise HTTPException(status_code=401, detail="Session expired, please log in again")
-    return user
+    if token_version != int(_session_version["tv"]):
+        raise HTTPException(status_code=401, detail="Session expired, please log in again")
+    return CoordinatorIdentity(REQUIRED_COORDINATOR_USERNAME)
 
 
 def _reg_query(db: Session):
@@ -243,30 +278,31 @@ def coordinator_login(
     ip = login_guard.client_ip(request)
     login_guard.reject_if_ip_blocked(ip)
     name = auth.normalize_username(username)
-    user = db.query(models.YugaCoordinatorAccount).filter(models.YugaCoordinatorAccount.username == name).first()
-    if user and login_guard.account_is_locked(user):
-        raise HTTPException(status_code=429, detail=login_guard.TOO_MANY)
-    if not user or not auth.verify_password(password, user.password_hash) or int(user.is_active or 0) != 1:
-        login_guard.note_failure(db, user, ip)
-        _audit(db, "login_failed", name or "unknown", ip, "Invalid coordinator login")
+    configured = _emergency_credentials()
+    expected_name = configured[0] if configured else REQUIRED_COORDINATOR_USERNAME
+    expected_password = configured[1] if configured else ""
+    name_ok = _same(name, expected_name)
+    password_ok = _same(password, expected_password) if configured else False
+    if not auth.jwt_configuration_ok() or not configured or not name_ok or not password_ok:
+        login_guard.note_failure(db, None, ip)
+        _audit(db, "login_failed", (name or "unknown")[:120], ip, "Invalid coordinator login")
         db.commit()
-        if not user:
-            login_guard.burn_time()
+        login_guard.burn_time()
         raise HTTPException(status_code=401, detail="Invalid username or password")
-    login_guard.note_success(db, user, ip)
-    _audit(db, "login", user.username, ip, "Coordinator signed in")
+    login_guard.note_success(db, None, ip)
+    _audit(db, "login", expected_name, ip, "Coordinator signed in")
     db.commit()
     return {
-        "access_token": create_coord_token(user.id, user.token_version),
+        "access_token": create_coord_token(_session_version["tv"]),
         "token_type": "bearer",
-        "username": user.username,
-        "must_change_password": int(user.must_change_password or 0) == 1,
+        "username": expected_name,
+        "must_change_password": False,
     }
 
 
 @router.post("/api/yuga/coordinator/logout")
 def coordinator_logout(request: Request, user=Depends(require_coordinator), db: Session = Depends(get_db)):
-    user.token_version = int(user.token_version or 1) + 1
+    _session_version["tv"] = int(_session_version["tv"]) + 1
     _audit(db, "logout", user.username, login_guard.client_ip(request), "Coordinator signed out")
     db.commit()
     return {"ok": True}
@@ -280,17 +316,10 @@ def change_password(
     user=Depends(require_coordinator),
     db: Session = Depends(get_db),
 ):
-    if not auth.verify_password(current_password, user.password_hash):
-        raise HTTPException(status_code=400, detail="Current password is incorrect")
-    issues = auth.password_issues(new_password)
-    if issues:
-        raise HTTPException(status_code=400, detail="Password must include " + ", ".join(issues))
-    user.password_hash = auth.hash_password(new_password)
-    user.must_change_password = 0
-    user.token_version = int(user.token_version or 1) + 1
-    _audit(db, "password_change", user.username, login_guard.client_ip(request), "Coordinator password changed")
-    db.commit()
-    return {"access_token": create_coord_token(user.id, user.token_version), "token_type": "bearer"}
+    raise HTTPException(
+        status_code=400,
+        detail="The coordinator password is managed by the server configuration and cannot be changed here",
+    )
 
 
 @router.get("/api/yuga/coordinator/me")

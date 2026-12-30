@@ -1,8 +1,4 @@
-"""Prepare YUGA registration tables, official event catalog, and the coordinator login."""
-import os
-from datetime import datetime
-
-import auth
+"""Prepare YUGA registration tables and the official event catalog."""
 import models
 from database import SessionLocal
 
@@ -32,7 +28,6 @@ OFFICIAL_FEES = {
     title.strip().lower(): (school, college, order)
     for title, school, college, order in OFFICIAL_EVENTS
 }
-DEFAULT_USERNAME = "yuga2027"
 
 
 def official_label(title: str) -> str:
@@ -92,20 +87,5 @@ def ensure_registration_setup() -> None:
 
 
 def _ensure_coordinator(db) -> None:
-    username = auth.normalize_username(os.environ.get("YUGA_COORDINATOR_USERNAME") or DEFAULT_USERNAME)
-    password = os.environ.get("YUGA_COORDINATOR_PASSWORD") or ""
-    row = db.query(models.YugaCoordinatorAccount).filter(
-        models.YugaCoordinatorAccount.username == username
-    ).first()
-    if row:
-        return
-    if not password:
-        return
-    db.add(models.YugaCoordinatorAccount(
-        username=username,
-        password_hash=auth.hash_password(password),
-        is_active=1,
-        token_version=1,
-        must_change_password=1,
-        created_at=datetime.utcnow(),
-    ))
+    """Coordinator login uses environment credentials and does not store a password hash."""
+    return
